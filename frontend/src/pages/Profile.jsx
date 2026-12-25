@@ -1,0 +1,125 @@
+import { zodResolver } from '@hookform/resolvers/zod';
+import { useState } from 'react';
+import { useForm } from 'react-hook-form';
+import { toast } from 'sonner';
+import { z } from 'zod';
+import { Button } from '../components/common/Button.jsx';
+import { FormError, Input, PasswordInput, Textarea } from '../components/common/Field.jsx';
+import { DefinitionList, PageHeader, Panel } from '../components/common/Page.jsx';
+import { Loadable, Skeleton } from '../components/common/States.jsx';
+import { StatusBadge } from '../components/common/StatusBadge.jsx';
+import { useAuth } from '../context/AuthContext.jsx';
+import { useApi } from '../hooks/useApi.js';
+import { api, applyServerErrors } from '../services/api.js';
+import { date, lpa } from '../utils/format.js';
+import { newPassword, optionalText, required } from '../utils/schemas.js';
+
+const passwordSchema = z
+  .object({ currentPassword: z.string().min(1, 'Enter your current password'), newPassword, confirm: z.string() })
+  .refine((v) => v.newPassword === v.confirm, { path: ['confirm'], message: 'Passwords do not match' });
+
+function PasswordPanel() {
+  const [error, setError] = useState('');
+  const { register, handleSubmit, reset, setError: setFieldError, formState: { errors, isSubmitting } } = useForm({ resolver: zodResolver(passwordSchema) });
+  const submit = handleSubmit(async ({ currentPassword, newPassword: next }) => {
+    setError('');
+    try {
+      await api.put('/auth/password', { currentPassword, newPassword: next });
+      reset({ currentPassword: '', newPassword: '', confirm: '' });
+      toast.success('Password changed. Other devices are signed out.');
+    } catch (e) {
+      setError(applyServerErrors(e, setFieldError, ['currentPassword', 'newPassword']));
+    }
+  });
+  return (
+    <Panel title="Change password">
+      <form onSubmit={submit} noValidate className="space-y-4">
+        <PasswordInput label="Current password" autoComplete="current-password" error={errors.currentPassword} {...register('currentPassword')} />
+        <PasswordInput label="New password" autoComplete="new-password" error={errors.newPassword} hint="8 or more characters, with a letter and a number" {...register('newPassword')} />
+        <PasswordInput label="Confirm new password" autoComplete="new-password" error={errors.confirm} {...register('confirm')} />
+        <FormError>{error}</FormError>
+        <Button type="submit" loading={isSubmitting}>Change password</Button>
+      </form>
+    </Panel>
+  );
+}
+
+function OwnOffers() {
+  const query = useApi('/student-offers/mine');
+  return (
+    <Panel title="My offers" description="Only you and the placement cell can see these.">
+      <Loadable query={query} skeleton={<Skeleton className="h-16" />}>
+        {({ items }) => (items.length ? (
+          <ul className="divide-y divide-line">
+            {items.map((o) => (
+              <li key={o._id} className="flex flex-wrap items-center justify-between gap-3 py-3">
+                <span><span className="block font-semibold">{o.companyId?.name}</span><span className="block text-sm text-ink-3">{o.roleId?.roleName}, {date(o.selectionDate)}</span></span>
+                <span className="flex items-center gap-3"><strong>{lpa(o.package)}</strong><StatusBadge status={o.offerStatus} />{o.verificationStatus !== 'Verified' && <span className="text-sm text-ink-3">Awaiting verification</span>}</span>
+              </li>
+            ))}
+          </ul>
+        ) : <p className="text-ink-2">No offers recorded yet.</p>)}
+      </Loadable>
+    </Panel>
+  );
+}
+
+const submissionSchema = z.object({ companyName: required('Company name', 120), roleName: optionalText, description: z.string().trim().min(10, 'Add a little more detail (10 characters or more)').max(2000) });
+
+function Submissions() {
+  const query = useApi('/submissions/mine');
+  const [error, setError] = useState('');
+  const { register, handleSubmit, reset, setError: setFieldError, formState: { errors, isSubmitting } } = useForm({ resolver: zodResolver(submissionSchema), defaultValues: { companyName: '', roleName: '', description: '' } });
+  const submit = handleSubmit(async (values) => {
+    setError('');
+    try {
+      await api.post('/submissions', values);
+      toast.success('Sent to the placement cell');
+      reset();
+      query.reload();
+    } catch (e) {
+      setError(applyServerErrors(e, setFieldError, Object.keys(submissionSchema.shape)));
+    }
+  });
+  return (
+    <Panel title="Report missing or incorrect information" description="The placement cell reviews every report before changing official records.">
+      <form onSubmit={submit} noValidate className="space-y-4">
+        <Input label="Company name" error={errors.companyName} {...register('companyName')} />
+        <Input label="Role" optional error={errors.roleName} {...register('roleName')} />
+        <Textarea label="What should we know?" error={errors.description} {...register('description')} />
+        <FormError>{error}</FormError>
+        <Button type="submit" loading={isSubmitting}>Send report</Button>
+      </form>
+      {query.data?.items.length > 0 && (
+        <ul className="mt-6 divide-y divide-line border-t border-line">
+          {query.data.items.map((s) => (
+            <li key={s._id} className="flex items-start justify-between gap-3 py-3">
+              <span><span className="block font-medium">{s.companyName}</span><span className="block text-sm text-ink-3">Sent {date(s.createdAt)}{s.reviewNote && `. Reply: ${s.reviewNote}`}</span></span>
+              <StatusBadge status={s.status} />
+            </li>
+          ))}
+        </ul>
+      )}
+    </Panel>
+  );
+}
+
+export default function Profile() {
+  const { user, isAdmin } = useAuth();
+  return (
+    <>
+      <PageHeader title="Profile" />
+      <div className="grid items-start gap-5 lg:grid-cols-2">
+        <Panel title="Account details" description={isAdmin ? undefined : 'Contact the placement cell to correct these.'}>
+          <DefinitionList items={[
+            ['Name', user.name], ['Email', user.email], ['Account role', isAdmin ? 'Placement admin' : 'Student'],
+            ...(isAdmin ? [] : [['Department', user.department], ['Graduation year', user.graduationYear ?? 'Not set']]), ['Member since', date(user.createdAt)],
+          ]} />
+        </Panel>
+        {!isAdmin && <OwnOffers />}
+        <PasswordPanel />
+        {!isAdmin && <Submissions />}
+      </div>
+    </>
+  );
+}

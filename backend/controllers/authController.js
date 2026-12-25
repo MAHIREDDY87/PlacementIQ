@@ -1,0 +1,30 @@
+import * as authService from '../services/authService.js';
+import { endSession, startSession } from '../services/sessionService.js';
+
+export async function register(req, res) {
+  const user = await authService.register(req.valid.body);
+  startSession(res, user);
+  res.status(201).json({ user: authService.publicUser(user) });
+}
+
+export async function login(req, res) {
+  const user = await authService.login(req.valid.body);
+  startSession(res, user);
+  res.json({ user: authService.publicUser(user) });
+}
+
+export function logout(req, res) {
+  endSession(res);
+  res.status(204).end();
+}
+
+export function me(req, res) {
+  res.json({ user: authService.publicUser(req.user) });
+}
+
+export async function changePassword(req, res) {
+  const user = await authService.changePassword(req.user._id, req.valid.body);
+  // Other devices are signed out; this one continues with a fresh session.
+  startSession(res, user);
+  res.status(204).end();
+}

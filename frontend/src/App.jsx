@@ -1,0 +1,89 @@
+import { lazy } from 'react';
+import { Navigate, Outlet, Route, Routes, useLocation } from 'react-router-dom';
+import { useAuth } from './context/AuthContext.jsx';
+import { SeasonProvider } from './context/SeasonContext.jsx';
+import { AppLayout, FullPageError } from './layouts/AppLayout.jsx';
+import { AuthLayout } from './layouts/AuthLayout.jsx';
+import Login from './pages/Login.jsx';
+import NotFound from './pages/NotFound.jsx';
+import Register from './pages/Register.jsx';
+
+const Dashboard = lazy(() => import('./pages/Dashboard.jsx'));
+const Companies = lazy(() => import('./pages/Companies.jsx'));
+const CompanyDetail = lazy(() => import('./pages/CompanyDetail.jsx'));
+const JobRoles = lazy(() => import('./pages/JobRoles.jsx'));
+const RoleAnalytics = lazy(() => import('./pages/RoleAnalytics.jsx'));
+const Recruitment = lazy(() => import('./pages/Recruitment.jsx'));
+const OverallResults = lazy(() => import('./pages/OverallResults.jsx'));
+const CompanyResults = lazy(() => import('./pages/CompanyResults.jsx'));
+const Departments = lazy(() => import('./pages/Departments.jsx'));
+const PlacementHistory = lazy(() => import('./pages/PlacementHistory.jsx'));
+const Profile = lazy(() => import('./pages/Profile.jsx'));
+const AdminLayout = lazy(() => import('./pages/admin/AdminLayout.jsx'));
+const AdminResults = lazy(() => import('./pages/admin/AdminResults.jsx'));
+const ResultEditor = lazy(() => import('./pages/admin/ResultEditor.jsx'));
+const AdminOffers = lazy(() => import('./pages/admin/AdminOffers.jsx'));
+const AdminSeasons = lazy(() => import('./pages/admin/AdminSeasons.jsx'));
+const AdminSubmissions = lazy(() => import('./pages/admin/AdminSubmissions.jsx'));
+const AdminUsers = lazy(() => import('./pages/admin/AdminUsers.jsx'));
+const AdminAudit = lazy(() => import('./pages/admin/AdminAudit.jsx'));
+
+const homeFor = (user) => (user.role === 'admin' ? '/admin' : '/dashboard');
+
+/** Page access here is for convenience only. The API checks every request itself. */
+function RequireUser() {
+  const { user } = useAuth();
+  const location = useLocation();
+  if (!user) return <Navigate to="/login" replace state={{ from: location.pathname + location.search }} />;
+  return <SeasonProvider key={user.id}><AppLayout /></SeasonProvider>;
+}
+function RequireAdmin() {
+  const { isAdmin } = useAuth();
+  return isAdmin ? <Outlet /> : <Navigate to="/dashboard" replace />;
+}
+function GuestOnly() {
+  const { user } = useAuth();
+  const { state } = useLocation();
+  return user ? <Navigate to={state?.from ?? homeFor(user)} replace /> : <AuthLayout />;
+}
+
+export default function App() {
+  const { user, unreachable, retry } = useAuth();
+  if (unreachable) return <FullPageError onRetry={retry} />;
+  if (user === undefined) return <div className="grid min-h-dvh place-content-center text-ink-2" role="status">Loading PlacementIQ…</div>;
+  return (
+    <Routes>
+      <Route element={<GuestOnly />}>
+        <Route path="/login" element={<Login />} />
+        <Route path="/register" element={<Register />} />
+      </Route>
+      <Route element={<RequireUser />}>
+        <Route index element={<Navigate to="/dashboard" replace />} />
+        <Route path="/dashboard" element={<Dashboard />} />
+        <Route path="/companies" element={<Companies />} />
+        <Route path="/companies/:id" element={<CompanyDetail />} />
+        <Route path="/roles" element={<JobRoles />} />
+        <Route path="/role-analytics" element={<RoleAnalytics />} />
+        <Route path="/recruitment" element={<Recruitment />} />
+        <Route path="/results" element={<OverallResults />} />
+        <Route path="/results/companies" element={<CompanyResults />} />
+        <Route path="/departments" element={<Departments />} />
+        <Route path="/history" element={<PlacementHistory />} />
+        <Route path="/profile" element={<Profile />} />
+        <Route element={<RequireAdmin />}>
+          <Route path="/admin" element={<AdminLayout />}>
+            <Route index element={<Navigate to="results" replace />} />
+            <Route path="results" element={<AdminResults />} />
+            <Route path="offers" element={<AdminOffers />} />
+            <Route path="seasons" element={<AdminSeasons />} />
+            <Route path="submissions" element={<AdminSubmissions />} />
+            <Route path="users" element={<AdminUsers />} />
+            <Route path="audit" element={<AdminAudit />} />
+          </Route>
+          <Route path="/admin/results/:companyId" element={<ResultEditor />} />
+        </Route>
+        <Route path="*" element={<NotFound />} />
+      </Route>
+    </Routes>
+  );
+}

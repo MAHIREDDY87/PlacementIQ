@@ -1,0 +1,33 @@
+import { Router } from 'express';
+import mongoose from 'mongoose';
+import { meta } from '../controllers/metaController.js';
+import { authenticate } from '../middleware/auth.js';
+import { adminRoutes, submissionRoutes } from './adminRoutes.js';
+import { analyticsRoutes, exportRoutes } from './analyticsRoutes.js';
+import { authRoutes } from './authRoutes.js';
+import { companyRoleRoutes, companyRoutes, recruitmentRoutes } from './companyRoutes.js';
+import { offerRoutes, resultRoutes, seasonRoutes } from './placementRoutes.js';
+import { roleRoutes } from './roleRoutes.js';
+
+export const apiRoutes = Router();
+
+apiRoutes.get('/health', (req, res) => {
+  const ok = mongoose.connection.readyState === 1;
+  res.status(ok ? 200 : 503).json({ status: ok ? 'ok' : 'database unavailable' });
+});
+apiRoutes.get('/meta', meta);
+apiRoutes.use('/auth', authRoutes);
+
+// Everything below needs a signed-in user.
+apiRoutes.use(authenticate);
+apiRoutes.use('/companies', companyRoutes);
+apiRoutes.use('/roles', roleRoutes);
+apiRoutes.use('/company-roles', companyRoleRoutes);
+apiRoutes.use('/recruitment', recruitmentRoutes);
+apiRoutes.use('/seasons', seasonRoutes);
+apiRoutes.use('/placement-results', resultRoutes);
+apiRoutes.use('/student-offers', offerRoutes);
+apiRoutes.use('/analytics', analyticsRoutes);
+apiRoutes.use('/exports', exportRoutes);
+apiRoutes.use('/submissions', submissionRoutes);
+apiRoutes.use('/admin', adminRoutes);

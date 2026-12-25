@@ -1,0 +1,215 @@
+# PlacementIQ
+
+A placement platform for one college. The placement cell records companies, roles, recruitment progress, offers and results. Students see who is visiting, who is eligible, where each drive stands, and verified placement figures.
+
+- [Features](#features)
+- [Technology](#technology)
+- [Run it locally](#run-it-locally)
+- [How the numbers are counted](#how-the-numbers-are-counted)
+- [Architecture](#architecture)
+- [Database](#database)
+- [API](#api)
+- [Security](#security)
+- [Tests](#tests)
+- [Deployment](#deployment)
+- [Known limits](#known-limits)
+
+## Features
+
+**Students** can view the dashboard, companies, job roles, role analytics, the recruitment tracker, published results, department analytics and season history. They can search, filter and export CSV files, see their own offers, change their password, and report missing information.
+
+**Admins** can also:
+
+- manage companies, job roles, company-role links, seasons, offers and accounts
+- take results from draft to verified to published, correct them with a reason, or unpublish them
+- review student reports, set the email domains that may register, and read the audit history
+
+## Technology
+
+| Part | Tools |
+| --- | --- |
+| Frontend | React, Vite, Tailwind CSS, React Router, Axios, Recharts, React Hook Form, Zod, Lucide, Sonner |
+| Backend | Node.js, Express, Mongoose, JWT, bcrypt, Zod, Helmet, express-rate-limit |
+| Database | MongoDB (a replica set, because transactions are used; Atlas always is one) |
+| Tests | Vitest, Supertest, mongodb-memory-server |
+
+## Run it locally
+
+You need Node.js 22.12 or newer. MongoDB does not need to be installed.
+
+```bash
+cd backend
+npm install
+cp .env.example .env      # then fill it in, see below
+
+cd ../frontend
+npm install
+```
+
+Fill in `backend/.env`:
+
+| Variable | Meaning |
+| --- | --- |
+| `MONGODB_URI` | Atlas connection string, or the local one already in the example |
+| `JWT_SECRET` | At least 32 random characters. The example file has a command that makes one |
+| `SESSION_HOURS` | How long a sign-in lasts (default 12) |
+| `CLIENT_ORIGIN` | Frontend addresses allowed to call the API, separated by commas |
+| `ALLOWED_EMAIL_DOMAINS` | Domains that may register. Registration is closed if there are none |
+| `TRUST_PROXY` | Number of proxies in front of the API: 0 locally, see [Deployment](#deployment) |
+| `ADMIN_NAME`, `ADMIN_EMAIL`, `ADMIN_PASSWORD` | Used only to create the first admin (password: 12+ characters) |
+| `DEMO_STUDENT_PASSWORD` | Used only by the seed, for one demo student login |
+
+Then use three terminals:
+
+```bash
+cd backend  && npm run db:local   # local database; skip this with Atlas
+cd backend  && npm run seed       # once, for demo data
+cd backend  && npm run dev        # API on http://localhost:5000
+cd frontend && npm run dev        # app on http://localhost:5173
+```
+
+`npm run db:local` keeps its data in `.placementiq/db` in your home folder, or in `LOCAL_DB_PATH`. It downloads MongoDB the first time.
+
+| Command | Where | What it does |
+| --- | --- | --- |
+| `npm run dev` / `npm start` | backend | Run the API, with or without restart on change |
+| `npm run create-admin` | backend | Create the first admin and the standard job roles, without demo data. Never changes an existing account or role |
+| `npm run seed` | backend | Create the admin and add or refresh demo data |
+| `npm run seed -- --clear` | backend | Remove demo data and nothing else |
+| `npm test` | backend | Run the tests |
+| `npm run dev` / `npm run build` / `npm run preview` | frontend | Develop, build, or serve the build |
+
+### Demo data
+
+The seed adds 18 fictional companies, 20 standardized roles and three seasons. Demo records carry `isDemo: true`, and the app shows a banner while they exist. The seed refuses to run if real seasons with the same names exist, or in production unless you add `--allow-production`. The standard roles are kept when demo data is cleared.
+
+The demo student is `student@demo.placementiq.example`. Passwords come from your `.env`.
+
+## How the numbers are counted
+
+These rules live in `backend/services/analyticsService.js` and `backend/config/constants.js`.
+
+| Figure | Rule |
+| --- | --- |
+| Companies visited | Unique companies whose drive is Registration Open, In Progress, Results Pending or Completed. The visit date alone never decides this |
+| Unique companies per role | A company counts once per role per season, however many openings it has. Cancelled drives are left out; upcoming ones are included because the role has been announced |
+| Total associations | Every company-role link, so two differently titled SDE jobs at one company are two |
+| All seasons | A company counts once as a unique company, and once per season under "company seasons" |
+| Total offers | Every verified offer |
+| Students placed | Distinct students with at least one verified offer |
+| Placement percentage | Students placed ÷ eligible students. Not available unless every department has an eligible count for the season |
+| Average and median package | Over every verified offer. The Placement Results page also shows them over each student's best offer |
+| Highest package | The highest verified offer or published company result |
+| Company-reported totals | Sums of published results. Shown separately, because a student selected twice is in them twice |
+
+**Decisions made where the requirements were open**
+
+- One company document is one drive in one season. Names are compared without case or punctuation, so "Acme Corp." and "ACME corp" are the same company.
+- **Declined and withdrawn offers count** as offers, and their students as placed, because the definition is "every verified offer". To change this, edit `COUNTED_OFFER_STATUSES`.
+- A student can hold one offer per company drive, and offers from many companies.
+- A role's *category* is its confirmed standardized identity. SDE and Software Engineer stay separate roles in one category, and Role Analytics can count by role or by category.
+- Only publishing results makes a drive Completed. Published results must be unpublished before its status can change.
+- A company with offers or verified results cannot be deleted. Otherwise its role links and draft results are deleted with it.
+- Students with offers cannot be deleted, only deactivated.
+- Company notes are visible to admins only.
+
+## Architecture
+
+```
+backend/
+  config/       environment, database connection, constants
+  models/       Mongoose schemas and indexes
+  validators/   Zod schemas for every request
+  middleware/   sign-in, permissions, validation, security, errors
+  routes/       URLs and who may call them
+  controllers/  HTTP in and out, no business rules
+  services/     business rules, transactions, analytics, CSV
+  scripts/      seed, first admin, local database
+  tests/
+  app.js  server.js
+frontend/src/
+  components/   common, dashboard, companies, roles, analytics, placement, admin
+  layouts/  pages/  hooks/  context/  services/  utils/
+```
+
+Each change to official data runs in a transaction together with its audit entry. Changes that depend on a company or role first update that record's version (`services/locks.js`), so an offer cannot be added to a company while it is being deleted.
+
+## Database
+
+| Collection | Notes | Unique index |
+| --- | --- | --- |
+| `users` | Password hash is never selected by default | `email` |
+| `companies` | One drive in one season | `normalizedName + placementYear` |
+| `roles` | Category, aliases, skills | `normalizedName` (aliases are checked in the service) |
+| `companyroles` | Job title, eligibility, package, deadline | `companyId + roleId + normalizedJobTitle` |
+| `placementseasons` | Dates and eligible students per department | `name` |
+| `placementresults` | Draft, Verified or Published, with role-wise results | `companyId` |
+| `studentoffers` | Season is always copied from the company | `studentId + companyId` |
+| `submissions` | Student reports and their review | |
+| `auditlogs` | Who changed what, before and after, and why | |
+| `settings` | Allowed email domains | `key` |
+
+Packages are stored in LPA. Dates are stored as UTC days.
+
+## API
+
+All paths start with `/api`. Everything except `/health`, `/meta`, register, login and logout needs a sign-in. **A** marks admin-only calls. Lists accept `page`, `limit` (up to 100), `search` and `sort` (`name`, or `-name` for descending), and most accept `placementYear`.
+
+| Area | Calls |
+| --- | --- |
+| Auth | `POST /auth/register`, `POST /auth/login`, `POST /auth/logout`, `GET /auth/me`, `PUT /auth/password` |
+| Companies | `GET /companies`, `GET /companies/:id`, **A** `POST /companies`, `PUT /companies/:id`, `DELETE /companies/:id` |
+| Roles | `GET /roles`, `GET /roles/:id`, **A** `POST /roles`, `PUT /roles/:id`, `DELETE /roles/:id` |
+| Company roles | `GET /company-roles`, **A** `POST /company-roles`, `PUT /company-roles/:id`, `DELETE /company-roles/:id` |
+| Recruitment | `GET /recruitment`, **A** `PUT /recruitment/:companyId/status` |
+| Seasons | `GET /seasons`, **A** `POST /seasons`, `PUT /seasons/:id`, `DELETE /seasons/:id` |
+| Results | `GET /placement-results`, `GET /placement-results/:companyId` (students: published only), **A** `POST /placement-results`, `PUT /placement-results/:id`, and `PUT /placement-results/:id/verify`, `/publish`, `/unpublish` |
+| Offers | `GET /student-offers/mine`, **A** `GET /student-offers`, `POST /student-offers`, `PUT /student-offers/:id`, `DELETE /student-offers/:id` |
+| Analytics | `GET /analytics/dashboard`, `/roles`, `/roles/:roleId/companies`, `/monthly-visits`, `/placement-years`, `/overall-placement`, `/department-wise`, `/company-results` |
+| CSV | `GET /exports/companies`, `/roles`, `/company-results`, `/overall`, `/departments`, `/history`, **A** `/offers` |
+| Submissions | `POST /submissions`, `GET /submissions/mine` |
+| Admin (**A**) | `/admin/users` (GET, POST, PUT, DELETE), `GET /admin/submissions`, `PUT /admin/submissions/:id/review`, `GET /admin/audit-logs`, `/admin/settings` (GET, PUT) |
+
+Errors look like `{ "message": "…", "details": [{ "field": "email", "message": "…" }] }`. Status codes: 400 invalid input, 401 not signed in, 403 not allowed, 404 not found, 409 conflicts with existing data, 429 too many attempts.
+
+## Security
+
+- Passwords are hashed with bcrypt. The JWT is kept in an `HttpOnly`, `SameSite=Lax` cookie (also `Secure` in production), so page scripts cannot read it.
+- The account is loaded on every request. Deactivating it or changing its password ends its sessions at once.
+- Permissions are checked in the API. Hiding pages in the frontend is only for convenience.
+- Every request is validated, MongoDB operators are refused, and writes from unknown origins are refused.
+- Login, registration and the whole API are rate limited.
+- Drafts, admin notes and other students' details are never sent to students. CSV cells that look like formulas are neutralised.
+
+## Tests
+
+```bash
+cd backend && npm test
+```
+
+The tests call the real API against a temporary MongoDB. They cover sign-in, every admin-only call, duplicates, role counting, the results workflow, seasons, percentages, salaries, departments, CSV files, paging and the seed.
+
+## Deployment
+
+**1. MongoDB Atlas.** Create a cluster and a database user, allow your backend's IP addresses, and copy the connection string with a database name in it, such as `/placementiq`.
+
+**2. Backend on Render.** Create a Web Service with root directory `backend`, build command `npm ci`, start command `npm start`, and health check `/api/health`. Set:
+
+- `NODE_ENV=production`, `MONGODB_URI`, a new `JWT_SECRET`, `ALLOWED_EMAIL_DOMAINS`
+- `CLIENT_ORIGIN` to the exact frontend address, such as `https://placementiq.vercel.app`
+- `TRUST_PROXY`, the number of proxies in front of the API. Start with `2` when Vercel forwards to Render, and check that the client address is right before relying on rate limits
+
+Set the `ADMIN_*` variables, run `npm run create-admin` once in the Render shell (or on your computer with the production `MONGODB_URI`), then remove them. On AWS, any Node host works with the same settings.
+
+**3. Frontend on Vercel.** In `frontend/vercel.json`, replace `YOUR-BACKEND.onrender.com` with your backend's address. Import the repository with root directory `frontend`; Vercel detects Vite.
+
+Vercel forwards `/api` to the backend so that the browser sees one site. Keep it this way: calling the backend's address directly would make the session cookie third-party, and many browsers block those.
+
+**4. First steps in the app.** Sign in as the admin, add the season with eligible students for every department, check the job roles, then add companies.
+
+## Known limits
+
+- Registration checks the email domain but does not send a confirmation email, so it does not prove who owns the address. Add email verification before relying on accounts as identity.
+- There is no self-service "forgot password". An admin sets a new one under Admin Panel, Accounts.
+- Department averages can point to one person when a department has very few offers.
+- Rate limits are kept in memory. If you run several backend instances, give the limiter a shared store.

@@ -1,0 +1,49 @@
+@import 'tailwindcss';
+
+@theme {
+  --font-sans: 'Hanken Grotesk Variable', ui-sans-serif, system-ui, sans-serif;
+
+  --color-ink: #17192e;
+  --color-ink-2: #535770;
+  --color-ink-3: #6b6f88;
+  --color-canvas: #f5f6fa;
+  --color-surface: #ffffff;
+  --color-line: #e3e5ee;
+  --color-line-strong: #c9ccda;
+  --color-brand: #4338ca;
+  --color-brand-dark: #3730a3;
+  --color-brand-soft: #eceafd;
+
+  --color-good: #0f7a45;
+  --color-good-soft: #e3f5eb;
+  --color-warn: #92590a;
+  --color-warn-soft: #fdf1d8;
+  --color-bad: #b3261e;
+  --color-bad-soft: #fcebea;
+  --color-info: #1d5fae;
+  --color-info-soft: #e5f0fc;
+
+  --shadow-panel: 0 1px 2px rgb(23 25 46 / 0.05);
+  --shadow-pop: 0 12px 32px -8px rgb(23 25 46 / 0.25);
+}
+
+@layer base {
+  body {
+    @apply bg-canvas text-ink text-[0.9375rem] leading-normal antialiased;
+  }
+  h1, h2, h3 { text-wrap: balance; }
+  button:not(:disabled), select:not(:disabled) { cursor: pointer; }
+  :focus-visible { outline: 2px solid var(--color-brand); outline-offset: 2px; }
+  dialog { margin: auto; }
+  dialog::backdrop { background: rgb(23 25 46 / 0.45); }
+  @media (prefers-reduced-motion: reduce) {
+    *, ::before, ::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
+  }
+}
+
+@utility panel {
+  @apply bg-surface border border-line rounded-xl shadow-panel;
+}
+@utility control {
+  @apply w-full h-10 rounded-lg border border-line-strong bg-surface px-3 text-ink placeholder:text-ink-3 disabled:bg-canvas disabled:text-ink-3 aria-invalid:border-bad;
+}

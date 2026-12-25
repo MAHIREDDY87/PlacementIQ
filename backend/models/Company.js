@@ -1,0 +1,41 @@
+import mongoose from 'mongoose';
+import { COMPANY_TYPES, DRIVE_TYPES, RECRUITMENT_STATUSES, SEASON_PATTERN } from '../config/constants.js';
+import { normalize } from '../utils/text.js';
+
+/**
+ * One document is one company's recruitment drive in one placement season.
+ * The same employer in another season is another document with the same normalizedName,
+ * which is what all-time "unique companies" counts are based on.
+ */
+const companySchema = new mongoose.Schema(
+  {
+    name: { type: String, required: true, trim: true, maxlength: 120 },
+    normalizedName: { type: String, required: true },
+    website: { type: String, trim: true, default: '' },
+    logo: { type: String, trim: true, default: '' },
+    description: { type: String, trim: true, default: '' },
+    companyType: { type: String, enum: COMPANY_TYPES, required: true },
+    visitDate: { type: Date, required: true },
+    placementYear: { type: String, required: true, match: SEASON_PATTERN },
+    driveType: { type: String, enum: DRIVE_TYPES, default: 'On-campus' },
+    location: { type: String, trim: true, default: '' },
+    recruitmentStatus: { type: String, enum: RECRUITMENT_STATUSES, default: 'Upcoming' },
+    // Live counts shown in the tracker before final results are published.
+    registeredCount: { type: Number, min: 0, default: null },
+    participatedCount: { type: Number, min: 0, default: null },
+    notes: { type: String, trim: true, default: '' },
+    createdBy: { type: mongoose.Schema.Types.ObjectId, ref: 'User' },
+    isDemo: { type: Boolean, default: false },
+  },
+  { timestamps: true },
+);
+
+companySchema.pre('validate', function setNormalizedName() {
+  if (this.name) this.normalizedName = normalize(this.name);
+});
+
+companySchema.index({ normalizedName: 1, placementYear: 1 }, { unique: true });
+companySchema.index({ placementYear: 1, recruitmentStatus: 1 });
+companySchema.index({ visitDate: -1 });
+
+export const Company = mongoose.model('Company', companySchema);
