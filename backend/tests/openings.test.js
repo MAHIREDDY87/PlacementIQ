@@ -1,12 +1,14 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { StudentOffer } from '../models/index.js';
 import { checkFit, deadlinePassed } from '../utils/eligibility.js';
-import { addCompany, addOffer, addRole, addSeason, CSE, ECE, getJson, inCollege, link, makeUser, signIn, upload, useApp } from './helpers.js';
+import { addCompany, addOffer, addRole, addSeason, CSE, ECE, getJson, inCollege, link, makeUser, signIn, upload, uploadRequired, useApp } from './helpers.js';
 
 const ctx = useApp();
 let admin; let student; let role; let company;
 const card = (extra = {}) => ({ cgpa: 8, activeBacklogs: 0, tenthPercent: 90, twelfthPercent: 85, ...extra });
-const saveCard = (agent, extra) => agent.put('/api/marks/mine').send(card(extra)).expect(200);
+const saveMarks = (agent, extra) => agent.put('/api/marks/mine').send(card(extra)).expect(200);
+// Everything a student needs before applying.
+const saveCard = async (agent, extra) => { await uploadRequired(agent); return saveMarks(agent, extra); };
 const open = (extra = {}, owner = company) => link(admin, owner, role, { acceptsApplications: true, package: 12, ...extra });
 const message = async (req, status) => (await req.expect(status)).body.message;
 

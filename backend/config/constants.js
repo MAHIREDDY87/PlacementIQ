@@ -77,6 +77,8 @@ export const STUDENT_FILE_KINDS = {
   twelfth: { label: 'Class 12 or diploma marks', max: 1 },
   btech: { label: 'B.Tech marks', max: 10 },
 };
+/** Every student must have one of each before applying. */
+export const REQUIRED_KINDS = ['resume', 'tenth', 'twelfth', 'btech'];
 export const MARK_KINDS = ['tenth', 'twelfth', 'btech'];
 
 /** Where a company record came from, and whether the placement cell has checked it. */

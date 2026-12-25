@@ -55,8 +55,11 @@ export function FileList({ files, onRemove, onPrimary, showKind }) {
   );
 }
 
+const RequiredMark = () => <><span aria-hidden className="ml-1 text-bad">*</span><span className="sr-only"> (compulsory)</span></>;
+export const RequiredNote = () => <p className="mb-5 text-sm text-ink-2"><span className="font-bold text-bad">*</span> Compulsory. You need these before you can apply to a company.</p>;
+
 /** One kind of document: what is there, and a way to add more. `single` kinds are replaced by the next upload. */
-export function FileSection({ kind, title, description, files, max, single, withPrimary, uploadLabel = 'Upload file', titleLabel, titlePlaceholder, removeNote = 'You can upload it again at any time.', onChanged }) {
+export function FileSection({ kind, title, description, files, max, single, required, withPrimary, uploadLabel = 'Upload file', titleLabel, titlePlaceholder, removeNote = 'You can upload it again at any time.', onChanged }) {
   const input = useRef(null);
   const [name, setName] = useState('');
   const [problem, setProblem] = useState('');
@@ -90,7 +93,7 @@ export function FileSection({ kind, title, description, files, max, single, with
     }
   };
   return (
-    <Panel title={title} description={description}>
+    <Panel title={required ? <>{title}<RequiredMark /></> : title} description={description}>
       {files.length ? <FileList files={files} onRemove={setRemoving} onPrimary={withPrimary && makePrimary} /> : <p className="mb-4 text-ink-2">Nothing uploaded yet.</p>}
       <div className={files.length ? 'mt-2 border-t border-line pt-4' : ''}>
         {full ? <p className="text-sm text-ink-2">You have {max} files here, the most you can keep. Remove one to add another.</p> : (

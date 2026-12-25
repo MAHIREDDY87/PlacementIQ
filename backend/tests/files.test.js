@@ -93,6 +93,27 @@ describe('documents', () => {
     expect(row.files.map((f) => f.kind)).toEqual(['project']);
   });
 
+  it('are compulsory for applying: a resume and all three marksheets', async () => {
+    await addSeason(ctx.admin);
+    const company = await addCompany(ctx.admin, 'Acme', { recruitmentStatus: 'Registration Open' });
+    const { _id } = await link(ctx.admin, company, await addRole(ctx.admin, 'Analyst'), { acceptsApplications: true });
+    await ctx.student.put('/api/marks/mine').send({ cgpa: 8, activeBacklogs: 0 }).expect(200);
+    const apply = () => ctx.student.post(`/api/openings/${_id}/apply`).send({});
+    const missing = async () => (await getJson(ctx.student, `/api/openings/${_id}`)).missingFiles.map((f) => f.kind);
+    const kinds = ['resume', 'tenth', 'twelfth', 'btech'];
+    for (const [i, kind] of kinds.entries()) {
+      expect(await missing()).toEqual(kinds.slice(i));
+      expect((await apply().expect(409)).body.message).toMatch(/Upload these first/);
+      await upload(ctx.student, kind).expect(201);
+    }
+    expect(await missing()).toEqual([]);
+    // With no choice made, the primary resume is sent.
+    const primary = (await mine(ctx.student)).find((f) => f.kind === 'resume')._id;
+    await ctx.student.put(`/api/documents/${primary}/primary`).expect(204);
+    await upload(ctx.student, 'resume').expect(201);
+    expect((await apply().expect(201)).body.resumeId).toBe(primary);
+  });
+
   it('stay with an application after the student removes them, and go with the account', async () => {
     await addSeason(ctx.admin);
     const company = await addCompany(ctx.admin, 'Acme', { recruitmentStatus: 'Registration Open' });
@@ -100,11 +121,12 @@ describe('documents', () => {
     await ctx.student.put('/api/marks/mine').send({ cgpa: 8, activeBacklogs: 0 }).expect(200);
     const resume = (await upload(ctx.student, 'resume').expect(201)).body;
     const project = (await upload(ctx.student, 'project').expect(201)).body;
+    for (const kind of ['tenth', 'twelfth', 'btech']) await upload(ctx.student, kind).expect(201);
     expect((await getJson(ctx.student, `/api/openings/${_id}`)).resumes.map((r) => r._id)).toEqual([resume._id]);
     await ctx.student.post(`/api/openings/${_id}/apply`).send({ resumeId: project._id }).expect(400);
     await ctx.student.post(`/api/openings/${_id}/apply`).send({ resumeId: resume._id }).expect(201);
     await ctx.student.delete(`/api/documents/${resume._id}`).expect(204);
-    expect((await mine(ctx.student)).map((f) => f.kind)).toEqual(['project']);
+    expect((await mine(ctx.student)).some((f) => f.kind === 'resume')).toBe(false);
     const [applicant] = (await getJson(ctx.admin, `/api/openings/${_id}/applicants`)).items;
     await ctx.admin.get(`/api/documents/${applicant.resumeId._id}/download`).expect(200);
     await ctx.admin.delete(`/api/admin/users/${ctx.studentUser._id}`).expect(204);

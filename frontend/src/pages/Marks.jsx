@@ -8,7 +8,7 @@ import { Button } from '../components/common/Button.jsx';
 import { FormError, Input, NumberInput } from '../components/common/Field.jsx';
 import { PageHeader, Panel } from '../components/common/Page.jsx';
 import { Loadable } from '../components/common/States.jsx';
-import { FileSection } from '../components/files/FileSection.jsx';
+import { FileSection, RequiredNote } from '../components/files/FileSection.jsx';
 import { useApi } from '../hooks/useApi.js';
 import { api, applyServerErrors } from '../services/api.js';
 import { date } from '../utils/format.js';
@@ -19,9 +19,9 @@ const schema = z.object({
   phone: z.string().trim().refine((v) => !v || /^\+?[\d\s-]{7,18}$/.test(v), 'Enter a phone number'),
 });
 const SECTIONS = [
-  { kind: 'tenth', title: 'Class 10 marksheet', single: true },
-  { kind: 'twelfth', title: 'Class 12 or diploma marksheet', single: true },
-  { kind: 'btech', title: 'B.Tech marksheets', max: 10, description: 'One file for each semester, or one combined grade sheet.', titleLabel: 'Semester', titlePlaceholder: 'Semester 5' },
+  { kind: 'tenth', title: 'Class 10 marksheet', single: true, required: true },
+  { kind: 'twelfth', title: 'Class 12 or diploma marksheet', single: true, required: true },
+  { kind: 'btech', title: 'B.Tech grade sheets', max: 10, required: true, description: 'One file for each semester, or one combined grade sheet.', titleLabel: 'Semester', titlePlaceholder: 'Semester 5' },
 ];
 const removeNote = 'Your placement cell will need to check your marks again after you upload another.';
 
@@ -65,6 +65,7 @@ export default function Marks() {
   return (
     <>
       <PageHeader title="My Marks" description="Your marks and marksheets. Only you and your placement cell can see them." />
+      <RequiredNote />
       <div className="space-y-5">
         <Loadable query={marks}>
           {(m) => (

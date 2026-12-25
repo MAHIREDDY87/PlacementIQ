@@ -99,4 +99,6 @@ export async function publish(admin, result) {
 export const PDF = Buffer.from('%PDF-1.4\n% a small test file\n%%EOF');
 export const upload = (agent, kind, { data = PDF, fileName = 'My file.pdf', title } = {}) =>
   agent.post('/api/documents').query({ kind, fileName, ...(title && { title }) }).set('Content-Type', 'application/octet-stream').send(data);
+/** The files every student needs before applying. */
+export const uploadRequired = async (agent) => { for (const kind of ['resume', 'tenth', 'twelfth', 'btech']) await upload(agent, kind).expect(201); };
 export const getJson = async (agent, path) => (await agent.get(path).expect(200)).body;

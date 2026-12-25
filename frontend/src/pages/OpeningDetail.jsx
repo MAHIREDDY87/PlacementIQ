@@ -23,6 +23,7 @@ const STATE = { pass: [Check, 'text-good', 'Met'], fail: [X, 'text-bad', 'Not me
 function FitPanel({ opening, onApply, onWithdraw }) {
   const { fit, application } = opening;
   const applied = application && application.stage !== 'Withdrawn';
+  const missing = opening.missingFiles ?? [];
   const needsCard = fit.checks.some((c) => c.state === 'unknown');
   return (
     <Panel title={applied ? 'Your application' : 'Can I apply?'} actions={<StatusBadge status={applied ? application.stage : fit.result} />}>
@@ -39,7 +40,14 @@ function FitPanel({ opening, onApply, onWithdraw }) {
       </ul>
       <div className="mt-5 space-y-3 print:hidden">
         {!applied && needsCard && <Button to="/marks" variant="secondary" className="w-full">Fill in your marks</Button>}
-        {!applied && opening.open && fit.result === 'Eligible' && <Button className="w-full" onClick={onApply}>Apply</Button>}
+        {!applied && opening.open && fit.result === 'Eligible' && missing.length > 0 && (
+          <>
+            <p className="text-sm"><strong>Upload before you can apply:</strong> {missing.map((f) => f.label).join(', ')}.</p>
+            {missing.some((f) => f.kind === 'resume') && <Button to="/documents" variant="secondary" className="w-full">Upload your resume</Button>}
+            {missing.some((f) => f.kind !== 'resume') && <Button to="/marks" variant="secondary" className="w-full">Upload your marksheets</Button>}
+          </>
+        )}
+        {!applied && opening.open && fit.result === 'Eligible' && !missing.length && <Button className="w-full" onClick={onApply}>Apply</Button>}
         {application?.stage === 'Applied' && <Button variant="secondary" className="w-full" onClick={onWithdraw}>Withdraw application</Button>}
         {!applied && opening.closedBecause && <p className="text-sm text-ink-2">{opening.closedBecause}.</p>}
       </div>

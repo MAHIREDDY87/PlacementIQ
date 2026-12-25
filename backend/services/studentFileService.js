@@ -1,4 +1,4 @@
-import { MARK_KINDS, ROLES, STUDENT_FILE_KINDS } from '../config/constants.js';
+import { MARK_KINDS, REQUIRED_KINDS, ROLES, STUDENT_FILE_KINDS } from '../config/constants.js';
 import { withTransaction } from '../config/db.js';
 import { currentCollege } from '../config/tenant.js';
 import { AcademicRecord, Application, StudentFile, User } from '../models/index.js';
@@ -10,6 +10,9 @@ const uncheckMarks = (studentId, session) => AcademicRecord.updateOne({ studentI
 
 export const listFiles = (studentIds, session = null) =>
   StudentFile.find({ studentId: { $in: studentIds }, removedAt: null }).select(FIELDS).sort({ isPrimary: -1, createdAt: -1 }).session(session).lean();
+
+/** Compulsory files that are not there yet: [{ kind, label }]. */
+export const missingFiles = (files) => REQUIRED_KINDS.filter((kind) => !files.some((f) => f.kind === kind)).map((kind) => ({ kind, label: STUDENT_FILE_KINDS[kind].label }));
 
 export function uploadFile({ kind, title, fileName }, data, user) {
   if (!Buffer.isBuffer(data) || !data.length) throw badRequest('Choose a file to upload');

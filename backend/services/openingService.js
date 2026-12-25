@@ -1,7 +1,7 @@
 import { APPLY_STATUSES, ROLES } from '../config/constants.js';
 import { withTransaction } from '../config/db.js';
 import { currentCollege } from '../config/tenant.js';
-import { AcademicRecord, Application, Company, CompanyRole, PlacementSeason, StudentFile, StudentOffer, User } from '../models/index.js';
+import { AcademicRecord, Application, Company, CompanyRole, PlacementSeason, StudentOffer, User } from '../models/index.js';
 import { badRequest, conflict, notFound } from '../utils/AppError.js';
 import { toCsv } from '../utils/csv.js';
 import { checkFit, deadlinePassed } from '../utils/eligibility.js';
@@ -9,7 +9,7 @@ import { normalize } from '../utils/text.js';
 import { audit } from './auditService.js';
 import { lockCompany } from './locks.js';
 import { createOfferIn } from './offerService.js';
-import { listFiles } from './studentFileService.js';
+import { listFiles, missingFiles } from './studentFileService.js';
 
 const LIVE = ['Applied', 'In rounds'];
 /** Openings saved before these fields existed do not have them. */
@@ -155,8 +155,11 @@ export async function getOpening(id, user) {
   const company = await Company.findById(opening.companyId).select(COMPANY_FIELDS).lean();
   const me = isStudent(user) ? await loadStudent(user) : null;
   const item = await present(opening, company, user, me, await applicationSeasons(me));
-  if (me) item.resumes = (await listFiles([user._id])).filter((f) => f.kind === 'resume');
-  else await addApplicantCounts([item]);
+  if (me) {
+    const files = await listFiles([user._id]);
+    item.resumes = files.filter((f) => f.kind === 'resume');
+    item.missingFiles = missingFiles(files);
+  } else await addApplicantCounts([item]);
   item.others = await CompanyRole.find({ companyId: company._id, _id: { $ne: id } }).select('originalJobTitle package').sort({ originalJobTitle: 1 }).lean();
   return item;
 }
@@ -180,14 +183,19 @@ export function apply(id, { resumeId = null, answers = [] }, user) {
       const reasons = fit.checks.filter((c) => c.state !== 'pass').map((c) => c.label.toLowerCase());
       throw conflict(fit.result === 'Not eligible' ? `You do not meet the requirements: ${reasons.join(', ')}` : `Fill in your marks first: ${reasons.join(', ')}`, fit.checks);
     }
-    if (resumeId && !(await StudentFile.exists({ _id: resumeId, studentId: user._id, kind: 'resume', removedAt: null }).session(session))) throw badRequest('Choose one of your own resumes');
+    const files = await listFiles([user._id], session);
+    const needed = missingFiles(files);
+    if (needed.length) throw conflict(`Upload these first: ${needed.map((f) => f.label).join(', ')}`);
+    // The primary resume comes first, so it is the one sent when none is chosen.
+    const resume = files.find((f) => f.kind === 'resume' && (!resumeId || String(f._id) === resumeId));
+    if (!resume) throw badRequest('Choose one of your own resumes');
     const given = new Map(answers.map((a) => [a.questionId, a.answer]));
     const missing = opening.questions.find((q) => q.required && !given.get(String(q._id)));
     if (missing) throw badRequest(`Answer the question "${missing.text}"`);
     const kept = opening.questions.filter((q) => given.get(String(q._id))).map((q) => ({ questionId: q._id, answer: given.get(String(q._id)) }));
     return Application.findOneAndUpdate(
       { openingId: opening._id, studentId: user._id },
-      { $set: { companyId: company._id, stage: 'Applied', currentRound: null, rounds: [], resumeId, resumeUrl: '', answers: kept, addedBy: null } },
+      { $set: { companyId: company._id, stage: 'Applied', currentRound: null, rounds: [], resumeId: resume._id, resumeUrl: '', answers: kept, addedBy: null } },
       { upsert: true, returnDocument: 'after', session, setDefaultsOnInsert: true },
     );
   });

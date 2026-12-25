@@ -1,5 +1,4 @@
 import { useState } from 'react';
-import { Link } from 'react-router-dom';
 import { toast } from 'sonner';
 import { api, errorMessage } from '../../services/api.js';
 import { FormError, Select, Textarea } from '../common/Field.jsx';
@@ -27,9 +26,7 @@ export function ApplyDialog({ opening, onClose, onDone }) {
   return (
     <Modal title={`Apply for ${opening.originalJobTitle}`} description={opening.company.name} onClose={onClose}>
       <form onSubmit={submit} className="space-y-4">
-        {opening.resumes.length
-          ? <Select label="Resume" options={opening.resumes.map((r) => ({ value: r._id, label: r.title }))} value={resumeId} onChange={(e) => setResumeId(e.target.value)} />
-          : <p className="text-ink-2">You have not uploaded a resume. <Link to="/documents" className="font-semibold text-brand hover:underline">Upload one in My Documents</Link>, or apply without it.</p>}
+        <Select label="Resume" options={opening.resumes.map((r) => ({ value: r._id, label: r.title }))} value={resumeId} onChange={(e) => setResumeId(e.target.value)} />
         {opening.questions.map((q) => (
           <Textarea key={q._id} label={q.text} optional={!q.required} required={q.required} maxLength={2000} value={answers[q._id] ?? ''} onChange={(e) => setAnswers({ ...answers, [q._id]: e.target.value })} />
         ))}

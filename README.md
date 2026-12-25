@@ -194,6 +194,7 @@ The newer figures (months, comparisons, categories, index, progress, timeline an
 
 - Role Analytics lists only jobs that companies brought, under their own titles. It can also group similar titles or kinds of work. When a college has no company records, it shows the sectors from the official report, if there is one.
 - A missing mark is never treated as zero: the student is asked to fill in My Marks. Eligibility is checked again by the API when they apply.
+- A resume and the Class 10, Class 12 and B.Tech marksheets are compulsory. A student cannot apply until all four are uploaded.
 - An opening takes applications only if the admin turned them on, the company is Upcoming or Registration Open, and the deadline day has not ended in India.
 - Offer rules look at one season and count verified offers that were not withdrawn or declined. An admin can add a student past every rule.
 - Selecting a student adds an unverified offer. It counts after an admin verifies it.
