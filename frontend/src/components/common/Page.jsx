@@ -1,6 +1,6 @@
-import { Download } from 'lucide-react';
+import { Download, Info } from 'lucide-react';
 import { useState } from 'react';
-import { NavLink } from 'react-router-dom';
+import { Link, NavLink } from 'react-router-dom';
 import { toast } from 'sonner';
 import { usePageTitle } from '../../hooks/usePageTitle.js';
 import { downloadCsv, errorMessage } from '../../services/api.js';
@@ -69,19 +69,35 @@ export function Panel({ title, description, actions, className = '', children })
   );
 }
 
-/** A group of figures sharing one panel. items: [{ label, value, hint, strong }] */
+/** Explains a figure when asked. It opens in place, so it works by touch and keyboard and is never cut off. */
+function Figure({ label, value, hint, unavailable, help, to }) {
+  const [open, setOpen] = useState(false);
+  return (
+    <div className="flex flex-col px-5 py-4 shadow-[1px_1px_0_0_var(--color-line)]">
+      <dt className="flex items-start justify-between gap-1 text-sm text-ink-2">
+        {label}
+        {help && (
+          <button type="button" title={help} aria-label={`About ${label}`} aria-expanded={open} onClick={() => setOpen((v) => !v)} className="-m-1.5 shrink-0 rounded-md p-1.5 text-ink-3 hover:text-ink">
+            <Info className="size-3.5" aria-hidden />
+          </button>
+        )}
+      </dt>
+      <dd className={`mt-1 font-bold tracking-tight ${unavailable ? 'text-lg text-ink-3' : 'text-[1.625rem] leading-tight'}`}>
+        {to && !unavailable ? <Link to={to} aria-label={`${label}: ${value}. See the records`} className="underline decoration-line-strong decoration-2 underline-offset-4 hover:text-brand hover:decoration-brand">{value}</Link> : value}
+      </dd>
+      {hint && <dd className="mt-1 text-sm text-ink-3">{hint}</dd>}
+      {open && <dd className="mt-2 rounded-lg bg-canvas px-3 py-2 text-sm text-ink-2">{help}</dd>}
+    </div>
+  );
+}
+
+/** A group of figures sharing one panel. items: [{ label, value, hint, unavailable, help, to }] */
 export function StatGroup({ title, items, columns = 'sm:grid-cols-2 lg:grid-cols-5' }) {
   return (
     <section className="panel flex flex-col overflow-hidden">
       {title && <h2 className="px-5 pt-4 text-sm font-semibold text-ink-2">{title}</h2>}
       <dl className={`grid flex-1 grid-cols-2 gap-px ${columns}`}>
-        {items.map(({ label, value, hint, unavailable }) => (
-          <div key={label} className="flex flex-col px-5 py-4 shadow-[1px_1px_0_0_var(--color-line)]">
-            <dt className="text-sm text-ink-2">{label}</dt>
-            <dd className={`mt-1 font-bold tracking-tight ${unavailable ? 'text-lg text-ink-3' : 'text-[1.625rem] leading-tight'}`}>{value}</dd>
-            {hint && <dd className="mt-1 text-sm text-ink-3">{hint}</dd>}
-          </div>
-        ))}
+        {items.map((item) => <Figure key={item.label} {...item} />)}
       </dl>
     </section>
   );

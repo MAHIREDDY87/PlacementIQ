@@ -100,6 +100,39 @@ export async function listOpenings({ placementYear, search, department, jobType,
   return { items, pagination: { page, limit, total, pages: Math.max(1, Math.ceil(total / limit)) } };
 }
 
+/**
+ * What matters to one student now: jobs their department can apply for, dates coming up and where
+ * their applications stand. Another department can be looked at, but eligibility stays their own.
+ */
+export async function forYou({ placementYear, department = undefined }, user) {
+  const shown = department === 'all' ? undefined : department ?? user.department ?? undefined;
+  const [{ items }, events, journey] = await Promise.all([
+    listOpenings({ placementYear, department: shown, sort: 'deadline', page: 1, limit: Number.MAX_SAFE_INTEGER }, user), planner({ placementYear }, user), listJourney(user),
+  ]);
+  const today = new Date(new Date(Date.now() + 5.5 * 36e5).toISOString().slice(0, 10));
+  const brief = (o) => ({
+    _id: o._id, title: o.originalJobTitle, company: o.company.name, logo: o.company.logo, companyId: o.company._id, package: o.package, deadline: o.applicationDeadline,
+    visitDate: o.company.visitDate, open: o.open, fit: o.fit.result, stage: o.application?.stage ?? null, role: o.roleId?.roleName ?? null,
+  });
+  const upcoming = items.filter((o) => o.company.recruitmentStatus === 'Upcoming');
+  const ids = new Set(items.map((o) => String(o._id)));
+  const roles = new Map();
+  items.forEach((o) => roles.set(o.originalJobTitle, (roles.get(o.originalJobTitle) ?? 0) + 1));
+  const own = journey.filter((a) => !placementYear || a.company?.placementYear === placementYear);
+  const count = (...stages) => own.filter((a) => stages.includes(a.stage)).length;
+  return {
+    department: shown ?? null, isOwn: Boolean(shown) && shown === user.department,
+    companies: new Set(items.map((o) => String(o.company._id))).size, openings: items.length,
+    eligibility: Object.fromEntries(['Eligible', 'Details needed', 'Not eligible'].map((r) => [r, items.filter((o) => o.fit.result === r).length])),
+    openNow: items.filter((o) => o.open).slice(0, 6).map(brief), openNowTotal: items.filter((o) => o.open).length,
+    upcoming: upcoming.sort((a, b) => a.company.visitDate - b.company.visitDate).slice(0, 6).map(brief), upcomingTotal: upcoming.length,
+    // Rounds are the student's own; deadlines are for the jobs shown.
+    dates: events.filter((e) => (e.kind === 'Round' ? new Date(e.at) >= Date.now() : e.kind === 'Deadline' && new Date(e.at) >= today && ids.has(String(e.openingId)))).slice(0, 8),
+    roles: [...roles].map(([title, openings]) => ({ title, openings })).sort((a, b) => b.openings - a.openings || a.title.localeCompare(b.title)).slice(0, 8),
+    applications: { total: own.length, inProgress: count('Applied', 'In rounds'), selected: count('Selected'), notSelected: count('Not selected') },
+  };
+}
+
 async function applicationSeasons(me) {
   if (!me?.applications.length) return () => null;
   const companies = await Company.find({ _id: { $in: me.applications.map((a) => a.companyId) } }).select('placementYear').lean();

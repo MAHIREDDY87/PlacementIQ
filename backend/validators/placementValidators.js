@@ -17,6 +17,8 @@ const resultShape = {
   totalParticipated: count.nullable().optional(),
   totalSelected: count.nullable().optional(),
   roleResults: z.array(roleResult).max(50).optional(),
+  departmentResults: z.array(z.object({ department, selectedCount: count })).max(60)
+    .refine((v) => new Set(v.map((d) => d.department)).size === v.length, 'List each department once').optional(),
   highestPackage: money.nullable().optional(),
   averagePackage: money.nullable().optional(),
   recruitmentCompletedAt: nullableDate.optional(),

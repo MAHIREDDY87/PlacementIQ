@@ -16,7 +16,7 @@ import { useAuth } from '../context/AuthContext.jsx';
 import { useApi } from '../hooks/useApi.js';
 import { usePageTitle } from '../hooks/usePageTitle.js';
 import { api } from '../services/api.js';
-import { branches, cutoffs, date, lpa, number } from '../utils/format.js';
+import { branches, cutoffs, date, dateTime, lpa, number } from '../utils/format.js';
 
 export default function CompanyDetail() {
   const { id } = useParams();
@@ -113,7 +113,9 @@ export default function CompanyDetail() {
         {company.description && <p className="mb-5 max-w-3xl whitespace-pre-line text-ink-2">{company.description}</p>}
         <DefinitionList items={[
           ['Company type', company.companyType], ['Drive type', company.driveType], ['Visit date', date(company.visitDate)],
-          ['Job location', company.location || 'Not set'], ['Last updated', date(company.updatedAt)],
+          ['Job location', company.location || 'Not set'], ['Last updated', dateTime(company.updatedAt)],
+          ['Record', <StatusBadge key="v" status={company.verification ?? 'Unverified'} />],
+          ['Source', <span key="s">{company.sourceType ?? 'Not recorded'}{company.sourceName && `: ${company.sourceName}`}{/^https?:\/\//.test(company.sourceUrl ?? '') && <> <a href={company.sourceUrl} target="_blank" rel="noreferrer" className="text-brand hover:underline">Open</a></>}</span>],
           ['Other seasons', company.otherSeasons.length ? company.otherSeasons.map((s, i) => <span key={s._id}>{i > 0 && ', '}<Link className="text-brand hover:underline" to={`/companies/${s._id}`}>{s.placementYear}</Link></span>) : 'None'],
           ...(isAdmin && company.notes ? [['Notes (admins only)', company.notes]] : []),
         ]} />

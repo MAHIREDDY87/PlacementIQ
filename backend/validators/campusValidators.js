@@ -12,6 +12,7 @@ export const listOpeningsQuery = z.object({
   ...page, search, placementYear: season.optional(), department: department.optional(), jobType: z.enum(JOB_TYPES).optional(),
   show: z.enum(['open', 'eligible', 'saved']).optional(), sort: z.enum(['newest', 'deadline', 'package', 'company']).default('newest'),
 });
+export const forYouQuery = z.object({ placementYear: season.optional(), department: z.union([z.literal('all'), department]).optional() });
 export const applyBody = z.object({ resumeUrl: url.optional(), answers: z.array(z.object({ questionId: objectId, answer: text(2000) })).max(15).optional() });
 export const saveBody = z.object({ saved: z.boolean() });
 export const addApplicantBody = z.object({ email });

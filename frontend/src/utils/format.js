@@ -18,6 +18,9 @@ export const dateTimeInput = (v) => {
   return new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 16);
 };
 export const month = (v) => new Date(`${v}-01T00:00:00Z`).toLocaleDateString(locale, { month: 'short', year: '2-digit', timeZone: 'UTC' });
+export const monthLong = (v) => new Date(`${v}-01T00:00:00Z`).toLocaleDateString(locale, { month: 'long', year: 'numeric', timeZone: 'UTC' });
+/** "11" as November, for the same month of any year. */
+export const monthName = (mm, style = 'long') => new Date(Date.UTC(2024, Number(mm) - 1, 1)).toLocaleDateString(locale, { month: style, timeZone: 'UTC' });
 export const plural = (n, one, many = `${one}s`) => `${number(n)} ${n === 1 ? one : many}`;
 
 const SHORT_DEPARTMENTS = {

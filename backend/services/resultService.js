@@ -37,6 +37,12 @@ function assertComplete(result) {
   if (sum !== result.totalSelected) {
     throw badRequest(`Role-wise selections add up to ${sum}, but total selected is ${result.totalSelected}`);
   }
+  if (result.departmentResults.length) {
+    const byDepartment = result.departmentResults.reduce((total, d) => total + d.selectedCount, 0);
+    if (byDepartment !== result.totalSelected) {
+      throw badRequest(`Department-wise selections add up to ${byDepartment}, but total selected is ${result.totalSelected}`);
+    }
+  }
 }
 
 async function loadLocked(id, session) {

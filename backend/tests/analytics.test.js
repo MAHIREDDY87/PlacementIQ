@@ -13,8 +13,8 @@ describe('statistics helpers', () => {
   it('calculates salary figures and refuses impossible percentages', () => {
     expect(median([9, 1, 5])).toBe(5);
     expect(median([10, 2, 4, 8])).toBe(6);
-    expect(salaryStats([])).toEqual({ highest: null, average: null, median: null, count: 0 });
-    expect(salaryStats([10, 20, 33])).toEqual({ highest: 33, average: 21, median: 20, count: 3 });
+    expect(salaryStats([])).toEqual({ highest: null, average: null, median: null, lowest: null, count: 0 });
+    expect(salaryStats([10, 20, 33])).toEqual({ highest: 33, average: 21, median: 20, lowest: 10, count: 3 });
     expect([percentage(1, 3), percentage(1, null), percentage(0, 0), percentage(5, 4)]).toEqual([33.33, null, null, null]);
   });
 

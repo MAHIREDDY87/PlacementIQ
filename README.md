@@ -28,6 +28,11 @@ A placement platform for colleges. Each college has its own private space, chose
 | Bulletin | Messages and Quick Polls for everybody, some departments or batches, or one opening's applicants |
 | Round Diaries | Students' accounts of company rounds, shown after the placement cell approves them |
 | Round Board (admin) | Move applicants through rounds, mark attendance, select them (which adds their offers), export CSV |
+| Dashboard | Students start with their own department: open jobs, coming visits, next dates and their applications. A switch shows the whole campus. Figures link to the records behind them |
+| Placement History | Seasons side by side, month by month, a comparison of any two seasons or the same month in each, a timeline, and progress against earlier seasons on the same day |
+| Department Analytics | Departments, circuital and non-circuital, and the Opportunity index |
+| Records | The companies, openings, selections, departments and packages behind any figure, with filters, the counting method and the source |
+| Data quality (admin) | Check companies against their source, close finished months, choose which departments are circuital |
 | Offer rules (admin, on a season) | Most offers a student may hold, how much better the next package must be, most applications in progress |
 
 **Students** can also view the dashboard, companies, role analytics, the recruitment tracker, published results, department analytics, season history and their college's official yearly results. They can search, filter and export CSV files, see their own offers and accept or decline them, change their password, and report missing information.
@@ -166,6 +171,21 @@ These rules live in `backend/services/analyticsService.js` and `backend/config/c
 | Highest package | The highest verified offer or published company result |
 | Company-reported totals | Sums of published results. Shown separately, because a student selected twice is in them twice |
 
+The newer figures (months, comparisons, categories, index, progress, timeline and records) live in `backend/services/insightsService.js`. One function reads the records and the same filters produce both a figure and the list behind it.
+
+| Figure | Rule |
+| --- | --- |
+| Month of a visit, opening or selection | The visit date for companies and their openings, the selection date for offers |
+| Actively recruiting | Visiting companies with at least one opening recorded |
+| Selections | Verified offers that were not withdrawn. For a company with no verified offers at all, its published result total is used, by department if that was entered. The two are never added together |
+| Average, median, lowest package | Verified offers only. A published highest package can only change the highest |
+| Data unavailable | Nothing of that kind is recorded for the season. Zero means records exist and none match |
+| Circuital or non-circuital | An opening's category comes from the departments it accepts, and a selection's from the student's department. A company open to both counts in both groups but once in the total. "Other" is in neither. The list of circuital departments belongs to each college |
+| Opportunity index | For a department, the average of (openings it can apply for ÷ all openings) and (students selected ÷ eligible students), out of 100. The college's index weighs departments by eligible students |
+| Season progress | Every season counted up to the same day of its year |
+| Closed month | A saved copy of a finished month's figures. Pages keep using current records and list anything that differs from the copy |
+| Verified, pending, unverified | Whether the placement cell checked a company record. Changing its name or visit date makes it pending again. Records from before this was kept are unverified |
+
 **Decisions made where the requirements were open**
 
 - Role Analytics lists only jobs that companies brought, under their own titles. It can also group similar titles or kinds of work. When a college has no company records, it shows the sectors from the official report, if there is one.
@@ -211,14 +231,15 @@ Every collection except `users`, `colleges` and `settings` is separated by `coll
 
 | Collection | Notes | Unique index |
 | --- | --- | --- |
-| `colleges` | Name and email domains | `emailDomains` |
+| `colleges` | Name, email domains and circuital departments | `emailDomains` |
 | `officialreports` | Published yearly totals, their kind and source | `collegeId + placementYear` |
 | `users` | Password hash is never selected by default | `email` |
-| `companies` | One drive in one season | `collegeId + normalizedName + placementYear` |
+| `companies` | One drive in one season, its source and verification | `collegeId + normalizedName + placementYear` |
 | `roles` | Category, aliases, skills | `collegeId + normalizedName` (aliases are checked in the service) |
 | `companyroles` | Openings: job title, eligibility, pay, deadline, rounds, questions | `companyId + roleId + normalizedJobTitle` |
 | `placementseasons` | Dates and eligible students per department | `collegeId + name` |
-| `placementresults` | Draft, Verified or Published, with role-wise results | `companyId` |
+| `placementresults` | Draft, Verified or Published, with role-wise and optional department-wise results | `companyId` |
+| `monthlysnapshots` | Figures of a month when it was closed | `collegeId + placementYear + month` |
 | `studentoffers` | Season is always copied from the company | `studentId + companyId` |
 | `applications` | One student's application, its rounds and answers | `openingId + studentId` |
 | `careercards` | Marks, resume links, projects, saved openings | `studentId` |
@@ -240,7 +261,7 @@ All paths start with `/api`. Everything except `/health`, `/meta`, register, log
 | Companies | `GET /companies`, `GET /companies/:id`, **A** `POST /companies`, `POST /companies/import`, `PUT /companies/:id`, `DELETE /companies/:id` |
 | Roles | `GET /roles`, `GET /roles/:id`, **A** `POST /roles`, `PUT /roles/:id`, `DELETE /roles/:id` |
 | Company roles | `GET /company-roles`, **A** `POST /company-roles`, `PUT /company-roles/:id`, `DELETE /company-roles/:id` |
-| Openings | `GET /openings`, `/openings/:id`, `/openings/journey`, `/openings/planner`, `POST /openings/:id/apply`, `/withdraw`, `PUT /openings/:id/saved`, **A** `GET /openings/:id/applicants`, `/applicants.csv`, `POST` and `PUT /openings/:id/applicants` |
+| Openings | `GET /openings`, `/openings/:id`, `/openings/journey`, `/openings/planner`, `/openings/for-you` (students), `POST /openings/:id/apply`, `/withdraw`, `PUT /openings/:id/saved`, **A** `GET /openings/:id/applicants`, `/applicants.csv`, `POST` and `PUT /openings/:id/applicants` |
 | Career Cards | `GET /career-cards/mine`, `PUT /career-cards/mine`, **A** `GET /career-cards`, `PUT /career-cards/:studentId` |
 | Bulletin | `GET /bulletins`, `/bulletins/unread`, `POST /bulletins/seen`, `/bulletins/:id/answer`, **A** `POST /bulletins`, `PUT /bulletins/:id`, `DELETE /bulletins/:id` |
 | Round Diaries | `GET /diaries`, `POST /diaries`, `DELETE /diaries/:id`, **A** `PUT /diaries/:id/review` |
@@ -249,6 +270,7 @@ All paths start with `/api`. Everything except `/health`, `/meta`, register, log
 | Results | `GET /placement-results`, `GET /placement-results/:companyId` (students: published only), **A** `POST /placement-results`, `PUT /placement-results/:id`, and `PUT /placement-results/:id/verify`, `/publish`, `/unpublish` |
 | Offers | `GET /student-offers/mine`, `PUT /student-offers/mine/:id`, **A** `GET /student-offers`, `POST /student-offers`, `PUT /student-offers/:id`, `DELETE /student-offers/:id` |
 | Analytics | `GET /analytics/dashboard`, `/roles`, `/roles/:roleId/companies`, `/monthly-visits`, `/placement-years`, `/overall-placement`, `/department-wise`, `/company-results` |
+| Insights | `GET /insights/monthly`, `/month`, `/compare`, `/categories`, `/opportunity`, `/progress`, `/timeline`, `/records`, `/grouping`, **A** `PUT /insights/grouping`, `POST /insights/close` |
 | CSV | `GET /exports/companies`, `/roles`, `/company-results`, `/overall`, `/departments`, `/history`, **A** `/offers` |
 | Official results | `GET /official-reports` |
 | Colleges (platform admin) | `GET /colleges`, `POST /colleges`, `PUT /colleges/:id`, `PUT /colleges/open` |
@@ -266,6 +288,7 @@ Errors look like `{ "message": "…", "details": [{ "field": "email", "message":
 - Every request is validated, MongoDB operators are refused, and writes from unknown origins are refused.
 - Login, registration and the whole API are rate limited.
 - Joining links for rounds are sent only to applicants, and poll answers are never shown with names.
+- Selections are grouped by company and department, never by student. Students do not see packages of a department with fewer than 3 offers on the insight pages.
 - Drafts, admin notes and other students' details are never sent to students. CSV cells that look like formulas are neutralised.
 
 ## Tests
@@ -299,5 +322,7 @@ Vercel forwards `/api` to the backend so that the browser sees one site. Keep it
 - Registration checks the email domain but does not send a confirmation email, so anyone can type an address at a college and see that college's published figures. Add email verification before a public launch.
 - Resumes and job documents are links, not uploads. There are no email or text messages, online tests, video calls, QR attendance, document signing or fee payments.
 - There is no self-service "forgot password". An admin sets a new one under Admin Panel, Accounts.
-- Department averages can point to one person when a department has very few offers.
+- The Departments tab still shows averages for departments with very few offers, which can point to one person.
+- Months and comparisons are only as complete as the records. Official yearly reports have no months, companies or openings, so they are compared separately.
+- The date a job was announced is known only for jobs added here before the company's visit.
 - Rate limits are kept in memory. If you run several backend instances, give the limiter a shared store.

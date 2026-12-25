@@ -26,6 +26,10 @@ const schema = z.object({
   logo: optionalUrl,
   description: optionalText,
   notes: optionalText,
+  sourceType: z.string(),
+  sourceName: optionalText,
+  sourceUrl: optionalUrl,
+  verification: z.string(),
   roles: z.array(z.object({ originalJobTitle: required('Job title', 150), roleId: z.string().min(1, 'Choose a role'), package: optionalMoney })),
 });
 
@@ -41,6 +45,7 @@ export function CompanyForm({ company, onClose, onSaved }) {
       placementYear: c.placementYear ?? (placementYear || seasons.find((s) => s.isActive)?.name || ''),
       driveType: c.driveType ?? 'On-campus', recruitmentStatus: c.recruitmentStatus ?? 'Upcoming', location: c.location ?? '',
       website: c.website ?? '', logo: c.logo ?? '', description: c.description ?? '', notes: c.notes ?? '', roles: [],
+      sourceType: c.sourceType ?? 'Placement cell', sourceName: c.sourceName ?? '', sourceUrl: c.sourceUrl ?? '', verification: c.verification ?? (company ? 'Unverified' : 'Pending verification'),
     },
   });
   const { fields, append, remove } = useFieldArray({ control, name: 'roles' });
@@ -74,6 +79,13 @@ export function CompanyForm({ company, onClose, onSaved }) {
         <Input label="Logo URL" optional type="url" placeholder="https://" wrapperClass="sm:col-span-2" error={errors.logo} {...register('logo')} />
         <Textarea label="Description" optional wrapperClass="sm:col-span-2" error={errors.description} {...register('description')} />
         <Textarea label="Additional notes" optional rows={2} hint="Visible to admins only" wrapperClass="sm:col-span-2" error={errors.notes} {...register('notes')} />
+        <fieldset className="grid gap-4 rounded-xl border border-line p-4 sm:col-span-2 sm:grid-cols-2">
+          <legend className="px-1 text-sm font-semibold">Source of this record</legend>
+          {select('sourceType', { label: 'Where it came from', options: meta?.sourceTypes })}
+          {select('verification', { label: 'Checked?', options: meta?.recordVerification, hint: 'Verified means the name and visit date were checked' })}
+          <Input label="Source name" optional placeholder="Placement notice, sheet or report" error={errors.sourceName} {...register('sourceName')} />
+          <Input label="Source link" optional type="url" placeholder="https://" error={errors.sourceUrl} {...register('sourceUrl')} />
+        </fieldset>
         {!company && (
           <fieldset className="space-y-3 rounded-xl border border-line p-4 sm:col-span-2">
             <legend className="px-1 text-sm font-semibold">Job roles offered</legend>

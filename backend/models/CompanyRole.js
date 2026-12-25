@@ -52,6 +52,7 @@ companyRoleSchema.pre('validate', function setNormalized() {
 // one unique company), but never the same title twice for the same role.
 companyRoleSchema.index({ companyId: 1, roleId: 1, normalizedJobTitle: 1 }, { unique: true });
 companyRoleSchema.index({ roleId: 1 });
+companyRoleSchema.index({ collegeId: 1, eligibleBranches: 1 });
 
 companyRoleSchema.plugin(collegeOwned);
 

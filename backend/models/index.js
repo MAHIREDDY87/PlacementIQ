@@ -14,3 +14,4 @@ export { Application } from './Application.js';
 export { CareerCard } from './CareerCard.js';
 export { Bulletin } from './Bulletin.js';
 export { Diary } from './Diary.js';
+export { MonthlySnapshot } from './MonthlySnapshot.js';

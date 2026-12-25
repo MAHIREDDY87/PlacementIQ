@@ -118,6 +118,10 @@ export async function updateCompanyIn(id, data, actor, session) {
     if (linked) throw conflict('Results or offers exist for this company, so its season cannot be changed');
   }
   company.set(data);
+  // A checked record whose facts change needs checking again, unless the admin says otherwise.
+  if (!data.verification && previous.verification === 'Verified' && (company.isModified('visitDate') || company.isModified('name'))) {
+    company.verification = 'Pending verification';
+  }
   await assertNotDuplicate(company, session);
   await company.save({ session });
   await audit({ session, actor, action: 'company.update', entityType: 'Company', entity: company, previous, updated: company });

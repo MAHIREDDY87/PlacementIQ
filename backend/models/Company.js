@@ -1,5 +1,5 @@
 import mongoose from 'mongoose';
-import { COMPANY_TYPES, DRIVE_TYPES, RECRUITMENT_STATUSES, SEASON_PATTERN } from '../config/constants.js';
+import { COMPANY_TYPES, DRIVE_TYPES, RECORD_VERIFICATION, RECRUITMENT_STATUSES, SEASON_PATTERN, SOURCE_TYPES } from '../config/constants.js';
 import { collegeOwned } from '../config/tenant.js';
 import { normalize } from '../utils/text.js';
 
@@ -24,6 +24,12 @@ const companySchema = new mongoose.Schema(
     // Live counts shown in the tracker before final results are published.
     registeredCount: { type: Number, min: 0, default: null },
     participatedCount: { type: Number, min: 0, default: null },
+    // Records saved before these fields existed have no source and count as unverified.
+    sourceType: { type: String, enum: SOURCE_TYPES, default: 'Placement cell' },
+    sourceName: { type: String, trim: true, default: '' },
+    sourceUrl: { type: String, trim: true, default: '' },
+    verification: { type: String, enum: RECORD_VERIFICATION, default: 'Pending verification' },
+    verifiedAt: { type: Date, default: null },
     notes: { type: String, trim: true, default: '' },
     createdBy: { type: mongoose.Schema.Types.ObjectId, ref: 'User' },
     isDemo: { type: Boolean, default: false },
@@ -33,11 +39,14 @@ const companySchema = new mongoose.Schema(
 
 companySchema.pre('validate', function setNormalizedName() {
   if (this.name) this.normalizedName = normalize(this.name);
+  if (this.verification !== 'Verified') this.verifiedAt = null;
+  else this.verifiedAt ??= new Date();
 });
 
 companySchema.index({ collegeId: 1, normalizedName: 1, placementYear: 1 }, { unique: true });
 companySchema.index({ collegeId: 1, placementYear: 1, recruitmentStatus: 1 });
 companySchema.index({ collegeId: 1, visitDate: -1 });
+companySchema.index({ collegeId: 1, placementYear: 1, visitDate: 1 });
 
 companySchema.plugin(collegeOwned);
 

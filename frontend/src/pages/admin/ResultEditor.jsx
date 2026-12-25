@@ -1,16 +1,18 @@
 import { zodResolver } from '@hookform/resolvers/zod';
-import { ArrowLeft, Check } from 'lucide-react';
+import { ArrowLeft, Check, Plus, Trash2 } from 'lucide-react';
 import { useState } from 'react';
-import { useForm } from 'react-hook-form';
+import { Controller, useFieldArray, useForm } from 'react-hook-form';
 import { Link, useParams } from 'react-router-dom';
 import { toast } from 'sonner';
 import { z } from 'zod';
-import { Button } from '../../components/common/Button.jsx';
-import { FormError, Input, NumberInput } from '../../components/common/Field.jsx';
+import { Button, IconButton } from '../../components/common/Button.jsx';
+import { FormError, Input, NumberInput, Select } from '../../components/common/Field.jsx';
 import { ConfirmDialog } from '../../components/common/Modal.jsx';
 import { Panel } from '../../components/common/Page.jsx';
 import { EmptyState, ErrorState, Skeleton } from '../../components/common/States.jsx';
 import { StatusBadge } from '../../components/common/StatusBadge.jsx';
+import { departmentOptions } from '../../components/companies/options.js';
+import { useSeason } from '../../context/SeasonContext.jsx';
 import { useApi } from '../../hooks/useApi.js';
 import { usePageTitle } from '../../hooks/usePageTitle.js';
 import { api, applyServerErrors, errorMessage } from '../../services/api.js';
@@ -25,6 +27,7 @@ const schema = z.object({
   averagePackage: optionalMoney,
   recruitmentCompletedAt: z.string(),
   roleResults: z.array(z.object({ roleId: z.string(), selectedCount: requiredCount, package: optionalMoney, highestPackage: optionalMoney, averagePackage: optionalMoney })),
+  departmentResults: z.array(z.object({ department: z.string().min(1, 'Choose a department'), selectedCount: requiredCount })),
   correctionReason: z.string().trim(),
 });
 
@@ -105,7 +108,8 @@ function Editor({ company, result, onChanged }) {
   const published = result?.status === 'Published';
   const saved = new Map((result?.roleResults ?? []).map((r) => [r.roleId?._id, r]));
   const roles = [...new Map(company.associations.map((a) => [a.roleId._id, { id: a.roleId._id, name: a.roleId.roleName, package: a.package }])).values()];
-  const { register, handleSubmit, watch, setError: setFieldError, formState: { errors, isSubmitting, isDirty } } = useForm({
+  const { meta } = useSeason();
+  const { register, control, handleSubmit, watch, setError: setFieldError, formState: { errors, isSubmitting, isDirty } } = useForm({
     resolver: zodResolver(schema),
     defaultValues: {
       totalRegistered: (result ? result.totalRegistered : company.registeredCount) ?? '',
@@ -118,9 +122,12 @@ function Editor({ company, result, onChanged }) {
         const s = saved.get(r.id);
         return { roleId: r.id, selectedCount: s?.selectedCount ?? (result ? 0 : ''), package: (s ? s.package : r.package) ?? '', highestPackage: s?.highestPackage ?? '', averagePackage: s?.averagePackage ?? '' };
       }),
+      departmentResults: (result?.departmentResults ?? []).map(({ department, selectedCount }) => ({ department, selectedCount })),
       correctionReason: '',
     },
   });
+  const { fields: departments, append, remove } = useFieldArray({ control, name: 'departmentResults' });
+  const departmentSum = watch('departmentResults').reduce((n, d) => n + (Number(d.selectedCount) || 0), 0);
   const sum = watch('roleResults').reduce((n, r) => n + (Number(r.selectedCount) || 0), 0);
   const total = watch('totalSelected');
   const mismatch = total !== '' && Number(total) !== sum;
@@ -179,6 +186,19 @@ function Editor({ company, result, onChanged }) {
           })}
         </div>
         <p className={`mt-4 text-sm font-medium ${mismatch ? 'text-warn' : 'text-ink-2'}`}>Role-wise selections add up to {sum}.{mismatch && ` Total selected is ${total}, and the two must match before you can verify.`}</p>
+      </Panel>
+      <Panel title="Selections by department" description="Optional. Fill this in when students’ offers are not recorded one by one, such as for past seasons.">
+        <div className="space-y-3">
+          {departments.map((field, i) => (
+            <div key={field.id} className="grid items-start gap-3 sm:grid-cols-[1fr_8rem_auto]">
+              <Controller name={`departmentResults.${i}.department`} control={control} render={({ field: f }) => <Select label="Department" placeholder="Choose" options={departmentOptions(meta)} error={errors.departmentResults?.[i]?.department} {...f} />} />
+              <NumberInput label="Selected" step="1" error={errors.departmentResults?.[i]?.selectedCount} {...register(`departmentResults.${i}.selectedCount`)} />
+              <IconButton label={`Remove department ${i + 1}`} icon={Trash2} className="sm:mt-6.5" onClick={() => remove(i)} />
+            </div>
+          ))}
+          <Button variant="secondary" size="sm" icon={Plus} onClick={() => append({ department: '', selectedCount: '' })}>Add department</Button>
+          {departments.length > 0 && <p className={`text-sm font-medium ${total !== '' && Number(total) !== departmentSum ? 'text-warn' : 'text-ink-2'}`}>Department-wise selections add up to {departmentSum}.{total !== '' && Number(total) !== departmentSum && ` Total selected is ${total}, and the two must match before you can verify.`}</p>}
+        </div>
       </Panel>
       <Panel title="Company salary figures">
         <div className="grid gap-4 sm:grid-cols-2">

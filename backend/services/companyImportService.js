@@ -72,7 +72,11 @@ const same = (a, b) => (Array.isArray(b) ? JSON.stringify([...(a ?? [])]) === JS
  * for the season get their status, date, opening details and any new openings, so an updated sheet can be imported
  * again. Either every row is saved or none is.
  */
-export async function importCompanies({ placementYear, rows }, actor) {
+export async function importCompanies({ placementYear, rows, sourceType = 'Imported sheet', sourceName = '', sourceUrl = '', verification = 'Pending verification' }, actor) {
+  const source = { sourceType, sourceName, sourceUrl, verification };
+  // An unchecked sheet does not undo an earlier check. Changing the name or visit date still does.
+  const { verification: checked, ...origin } = source;
+  const updatedSource = checked === 'Verified' ? source : origin;
   const roles = await Role.find().select('normalizedName normalizedAliases').lean();
   const roleFor = (title) => roles.find((r) => r.normalizedName === normalize(title) || r.normalizedAliases.includes(normalize(title)));
   const problems = [];
@@ -129,10 +133,10 @@ export async function importCompanies({ placementYear, rows }, actor) {
       const current = known.get(key);
       let companyId = current?._id;
       if (!current) {
-        companyId = (await createCompanyIn({ companyType: 'Other', ...details, name, placementYear }, actor, session))._id;
+        companyId = (await createCompanyIn({ companyType: 'Other', ...details, ...source, name, placementYear }, actor, session))._id;
         summary.created += 1;
       } else if (Object.entries(details).some(([k, v]) => String(current[k]) !== String(v))) {
-        await updateCompanyIn(companyId, details, actor, session);
+        await updateCompanyIn(companyId, { ...details, ...updatedSource }, actor, session);
         summary.updated += 1;
       }
       for (const job of jobs) {

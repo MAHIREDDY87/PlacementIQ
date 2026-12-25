@@ -21,6 +21,7 @@ const withBody = (body) => validate({ params: idParams, body });
 export const openingRoutes = Router()
   .get('/', validate({ query: schema.listOpeningsQuery }), async (req, res) => res.json(await openings.listOpenings(req.valid.query, req.user)))
   .get('/journey', requireStudent, async (req, res) => res.json({ items: await openings.listJourney(req.user) }))
+  .get('/for-you', requireStudent, validate({ query: schema.forYouQuery }), async (req, res) => res.json(await openings.forYou(req.valid.query, req.user)))
   .get('/planner', validate({ query: seasonQuery }), async (req, res) => res.json({ items: await openings.planner(req.valid.query, req.user) }))
   .get('/:id', byId, async (req, res) => res.json(await openings.getOpening(id(req), req.user)))
   .post('/:id/apply', requireStudent, withBody(schema.applyBody), async (req, res) => res.status(201).json(await openings.apply(id(req), req.valid.body, req.user)))

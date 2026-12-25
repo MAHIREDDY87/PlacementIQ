@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { toast } from 'sonner';
 import { Button } from '../../components/common/Button.jsx';
-import { FormError, Select, Textarea } from '../../components/common/Field.jsx';
+import { FormError, Input, Select, Textarea } from '../../components/common/Field.jsx';
 import { Panel } from '../../components/common/Page.jsx';
 import { useSeason } from '../../context/SeasonContext.jsx';
 import { api, errorMessage } from '../../services/api.js';
@@ -30,6 +30,8 @@ const FIELDS = [
 export default function AdminImport() {
   const { seasons, placementYear } = useSeason();
   const [season, setSeason] = useState('');
+  const [source, setSource] = useState({ sourceName: '', sourceUrl: '' });
+  const [checked, setChecked] = useState(false);
   const [text, setText] = useState('');
   const [problems, setProblems] = useState(null);
   const [busy, setBusy] = useState(false);
@@ -43,7 +45,7 @@ export default function AdminImport() {
     setBusy(true);
     setProblems(null);
     try {
-      const { data } = await api.post('/companies/import', { placementYear: target, rows: sheet.rows });
+      const { data } = await api.post('/companies/import', { placementYear: target, rows: sheet.rows, ...source, sourceUrl: source.sourceUrl.trim(), verification: checked ? 'Verified' : 'Pending verification' });
       toast.success(`${plural(data.created, 'company', 'companies')} added, ${data.updated} updated, ${plural(data.openings, 'opening')} added, ${data.openingsUpdated} updated`);
       setText('');
     } catch (error) {
@@ -63,6 +65,14 @@ export default function AdminImport() {
             <input type="file" accept=".csv,text/csv,text/plain" className="block w-full text-sm text-ink-2 file:mr-3 file:h-10 file:cursor-pointer file:rounded-lg file:border file:border-solid file:border-line-strong file:bg-surface file:px-4 file:font-semibold file:text-ink" onChange={async (e) => { const [file] = e.target.files; if (file) update(await file.text()); e.target.value = ''; }} />
           </label>
           <Textarea label="Rows" rows={9} value={text} onChange={(e) => update(e.target.value)} placeholder={'Company,Visit date,Status,Job title,Package,Branches,CGPA,Deadline'} spellCheck={false} />
+          <div className="grid gap-4 sm:grid-cols-2">
+            <Input label="Where the sheet came from" optional placeholder="Placement cell, 4 December" maxLength={200} value={source.sourceName} onChange={(e) => setSource({ ...source, sourceName: e.target.value })} />
+            <Input label="Link to it" optional type="url" placeholder="https://" value={source.sourceUrl} onChange={(e) => setSource({ ...source, sourceUrl: e.target.value })} />
+          </div>
+          <label className="flex items-start gap-2.5">
+            <input type="checkbox" className="mt-1 size-4 accent-brand" checked={checked} onChange={(e) => setChecked(e.target.checked)} />
+            <span>I checked these companies and dates against the source<span className="block text-sm text-ink-3">Otherwise they are marked as pending verification until you check them under Data quality.</span></span>
+          </label>
           {sheet?.problem && <FormError>{sheet.problem}</FormError>}
           {sheet && !sheet.problem && <p className="text-ink-2">{plural(sheet.rows.length, 'row')} ready.{sheet.ignored.length > 0 && ` These columns are not used: ${sheet.ignored.join(', ')}.`}</p>}
           {problems && (

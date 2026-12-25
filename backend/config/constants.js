@@ -57,6 +57,21 @@ export const DEPARTMENTS = [
   'Other',
 ];
 
+/**
+ * The usual circuital branches. Only the starting point: each college can change its own grouping,
+ * and an opening's category always comes from the departments it is open to.
+ */
+export const DEFAULT_CIRCUITAL = [
+  'Artificial Intelligence and Data Science', 'Artificial Intelligence and Machine Learning', 'Computer Applications (BCA and MCA)',
+  'Computer Science and Business Systems', 'Computer Science and Engineering', 'Cyber Security', 'Data Science', 'Electrical and Electronics Engineering',
+  'Electrical Engineering', 'Electronics and Communication Engineering', 'Electronics and Instrumentation Engineering', 'Information Technology',
+  'Instrumentation and Control Engineering', 'Internet of Things', 'Mathematics and Computing',
+];
+
+/** Where a company record came from, and whether the placement cell has checked it. */
+export const SOURCE_TYPES = ['Placement cell', 'Imported sheet', 'Official report', 'Company', 'Student report', 'Other'];
+export const RECORD_VERIFICATION = ['Verified', 'Pending verification', 'Unverified'];
+
 export const COMPANY_TYPES = ['Product-based', 'Service-based', 'Startup', 'Other'];
 export const DRIVE_TYPES = ['On-campus', 'Off-campus', 'Pool campus', 'Virtual'];
 

@@ -20,6 +20,7 @@ const studentOfferSchema = new mongoose.Schema(
 // One offer per student per company drive; a student may hold offers from many companies.
 studentOfferSchema.index({ studentId: 1, companyId: 1 }, { unique: true });
 studentOfferSchema.index({ collegeId: 1, placementYear: 1, verificationStatus: 1 });
+studentOfferSchema.index({ collegeId: 1, placementYear: 1, selectionDate: 1 });
 studentOfferSchema.index({ companyId: 1 });
 studentOfferSchema.index({ roleId: 1 });
 

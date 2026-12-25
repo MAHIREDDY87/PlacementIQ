@@ -34,7 +34,7 @@ const distinctCount = (values) => new Set(values.map(String)).size;
  * taking part, unless one of its students was placed. Then the count is missing, and no total is
  * given, because a partial sum would inflate the placement percentage.
  */
-async function loadEligible(placementYear) {
+export async function loadEligible(placementYear) {
   const [seasons, placed] = await Promise.all([
     PlacementSeason.find(placementYear ? { name: placementYear } : {}).lean(),
     StudentOffer.aggregate([

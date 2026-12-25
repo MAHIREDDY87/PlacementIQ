@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { COMPANY_TYPES, DRIVE_TYPES, JOB_TYPES, RECRUITMENT_STATUSES, ROUND_KINDS } from '../config/constants.js';
+import { COMPANY_TYPES, DRIVE_TYPES, JOB_TYPES, RECORD_VERIFICATION, RECRUITMENT_STATUSES, ROUND_KINDS, SOURCE_TYPES } from '../config/constants.js';
 import { normalize } from '../utils/text.js';
 import {
   count, date, department, listQuery, money, nullableDate, objectId, requiredText, season, stringList,
@@ -36,7 +36,14 @@ const associationShape = {
   attachments: z.array(z.object({ label: requiredText('Name', 100), url: url.refine(Boolean, 'Enter a link') })).max(10).optional(),
 };
 
+const sourceShape = {
+  sourceType: z.enum(SOURCE_TYPES).optional(),
+  sourceName: text(200).optional(),
+  sourceUrl: url.optional(),
+  verification: z.enum(RECORD_VERIFICATION).optional(),
+};
 const companyShape = {
+  ...sourceShape,
   name: requiredText('Company name', 120).refine((v) => normalize(v), 'Company name is required'),
   website: url.optional(),
   logo: url.optional(),
@@ -58,6 +65,7 @@ export const updateCompanyBody = updateOf(companyShape);
 
 export const importCompaniesBody = z.object({
   placementYear: season,
+  ...sourceShape,
   rows: z
     .array(
       z.object({

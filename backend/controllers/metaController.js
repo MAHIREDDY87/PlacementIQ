@@ -9,6 +9,8 @@ export async function meta(req, res) {
     driveTypes: constants.DRIVE_TYPES,
     recruitmentStatuses: constants.RECRUITMENT_STATUSES,
     offerStatuses: constants.OFFER_STATUSES,
+    sourceTypes: constants.SOURCE_TYPES,
+    recordVerification: constants.RECORD_VERIFICATION,
     jobTypes: constants.JOB_TYPES,
     roundKinds: constants.ROUND_KINDS,
     applicationStages: constants.APPLICATION_STAGES,

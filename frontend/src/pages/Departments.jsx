@@ -3,6 +3,7 @@ import { ChartCard, Donut, RankedBars } from '../components/analytics/Charts.jsx
 import { DataTable } from '../components/common/DataTable.jsx';
 import { FilterSelect } from '../components/common/Field.jsx';
 import { ExportButton, PageHeader, Panel } from '../components/common/Page.jsx';
+import { DepartmentTabs } from '../components/insights/Tabs.jsx';
 import { EmptyState, Loadable, Skeleton } from '../components/common/States.jsx';
 import { useSeason } from '../context/SeasonContext.jsx';
 import { useApi } from '../hooks/useApi.js';
@@ -27,6 +28,7 @@ export default function Departments() {
       <PageHeader title="Department Analytics" description={`Placements by department in ${seasonLabel}, from verified offers only.`}>
         <ExportButton type="departments" params={{ placementYear }} />
       </PageHeader>
+      <DepartmentTabs />
       <Loadable query={query} skeleton={<div className="space-y-5"><Skeleton className="h-72" /><Skeleton className="h-72" /></div>}>
         {({ items }) => {
           const active = items.filter(isActiveDepartment);

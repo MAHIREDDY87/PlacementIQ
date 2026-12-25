@@ -18,6 +18,8 @@ const STATUS = {
   Verified: [info, BadgeCheck],
   Published: [good, CircleCheck],
   Pending: [warn, Hourglass],
+  'Pending verification': [warn, Hourglass],
+  Unverified: [muted, CircleDot],
   Rejected: [bad, CircleX],
   Approved: [good, CircleCheck],
   Selected: [info, ClipboardList],

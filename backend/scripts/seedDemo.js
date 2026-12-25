@@ -1,6 +1,6 @@
 import crypto from 'node:crypto';
 import {
-  Application, AuditLog, Bulletin, CareerCard, College, Diary, Company, CompanyRole, PlacementResult, OfficialReport, PlacementSeason, Role, StudentOffer, Submission, User,
+  Application, AuditLog, Bulletin, CareerCard, College, Diary, Company, CompanyRole, MonthlySnapshot, PlacementResult, OfficialReport, PlacementSeason, Role, StudentOffer, Submission, User,
 } from '../models/index.js';
 import { STANDARD_ROLES } from '../config/standardRoles.js';
 import { runInCollege } from '../config/tenant.js';
@@ -33,7 +33,7 @@ export async function removeDemoData() {
   if (!college) return;
   await runInCollege(college._id, async () => {
     // Children first, so an interrupted run never leaves dangling references.
-    for (const model of [Application, CareerCard, Bulletin, Diary, StudentOffer, PlacementResult, CompanyRole, Submission, Company, PlacementSeason, OfficialReport, Role, AuditLog]) {
+    for (const model of [MonthlySnapshot, Application, CareerCard, Bulletin, Diary, StudentOffer, PlacementResult, CompanyRole, Submission, Company, PlacementSeason, OfficialReport, Role, AuditLog]) {
       await model.deleteMany({});
     }
   });
@@ -98,6 +98,7 @@ async function fillDemoCollege(college, { admin, studentPassword }) {
         driveType: i % 7 === 3 ? 'Virtual' : 'On-campus',
         description: `${name} is a fictional company used to demonstrate PlacementIQ.`,
         registeredCount: status === 'Upcoming' ? null : 60 + Math.floor(random() * 90),
+        sourceType: 'Other', sourceName: 'Fictional demo data', verification: ['Verified', 'Verified', 'Pending verification', 'Unverified'][i % 4],
         notes: 'Demo record', createdBy: admin?._id, isDemo: true,
       });
       summary.companies += 1;

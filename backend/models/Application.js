@@ -25,6 +25,7 @@ const applicationSchema = new mongoose.Schema(
 );
 
 applicationSchema.index({ openingId: 1, studentId: 1 }, { unique: true });
+applicationSchema.index({ collegeId: 1, companyId: 1, stage: 1 });
 applicationSchema.plugin(collegeOwned);
 
 export const Application = mongoose.model('Application', applicationSchema);

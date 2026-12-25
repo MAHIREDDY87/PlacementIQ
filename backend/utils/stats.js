@@ -10,13 +10,14 @@ export function median(values) {
   return sorted.length % 2 ? sorted[mid] : (sorted[mid - 1] + sorted[mid]) / 2;
 }
 
-/** Highest, average and median of a list of packages; all null when there is no data. */
+/** Highest, average, median and lowest of a list of packages; all null when there is no data. */
 export function salaryStats(packages) {
-  if (!packages.length) return { highest: null, average: null, median: null, count: 0 };
+  if (!packages.length) return { highest: null, average: null, median: null, lowest: null, count: 0 };
   return {
     highest: packages.reduce((a, b) => Math.max(a, b)),
     average: round(packages.reduce((a, b) => a + b, 0) / packages.length),
     median: round(median(packages)),
+    lowest: packages.reduce((a, b) => Math.min(a, b)),
     count: packages.length,
   };
 }

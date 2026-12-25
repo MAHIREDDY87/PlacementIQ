@@ -1,5 +1,5 @@
 import mongoose from 'mongoose';
-import { RESULT_STATUSES, SEASON_PATTERN } from '../config/constants.js';
+import { DEPARTMENTS, RESULT_STATUSES, SEASON_PATTERN } from '../config/constants.js';
 import { collegeOwned } from '../config/tenant.js';
 
 const optionalNumber = { type: Number, min: 0, default: null };
@@ -25,6 +25,11 @@ const placementResultSchema = new mongoose.Schema(
           averagePackage: optionalNumber,
         },
       ],
+      default: [],
+    },
+    // Optional. For past seasons whose students have no accounts here, so no offers can be recorded.
+    departmentResults: {
+      type: [{ _id: false, department: { type: String, enum: DEPARTMENTS, required: true }, selectedCount: { type: Number, min: 0, required: true } }],
       default: [],
     },
     highestPackage: optionalNumber,

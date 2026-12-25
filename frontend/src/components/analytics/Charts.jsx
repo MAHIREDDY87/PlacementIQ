@@ -1,6 +1,6 @@
 import { BarChart3, Table2 } from 'lucide-react';
 import { useState } from 'react';
-import { Bar, BarChart, CartesianGrid, Cell, LabelList, Pie, PieChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
+import { Bar, BarChart, CartesianGrid, Cell, LabelList, Line, LineChart, Pie, PieChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import { Button } from '../common/Button.jsx';
 import { Panel } from '../common/Page.jsx';
 import { EmptyState } from '../common/States.jsx';
@@ -81,7 +81,7 @@ export function RankedBars({ data, nameKey, valueKey, unit, format = plain, onSe
   );
 }
 
-export function Columns({ data, nameKey, valueKey, unit, format = plain, height = 240, labels = true, highlight }) {
+export function Columns({ data, nameKey, valueKey, unit, format = plain, height = 240, labels = true, highlight, onSelect }) {
   return (
     <ResponsiveContainer width="100%" height={height}>
       <BarChart data={data} margin={{ top: 22, right: 4, bottom: 0, left: 4 }}>
@@ -89,12 +89,70 @@ export function Columns({ data, nameKey, valueKey, unit, format = plain, height 
         <XAxis dataKey={nameKey} {...AXIS} axisLine={{ stroke: '#c9ccda' }} />
         <YAxis hide domain={[0, 'dataMax']} />
         <Tooltip cursor={{ fill: '#f5f6fa' }} content={<ChartTooltip format={format} unit={unit} nameKey={nameKey} />} />
-        <Bar dataKey={valueKey} fill={BAR} radius={[4, 4, 0, 0]} maxBarSize={36} isAnimationActive={false}>
+        <Bar dataKey={valueKey} fill={BAR} radius={[4, 4, 0, 0]} maxBarSize={36} isAnimationActive={false} onClick={onSelect && ((entry) => onSelect(entry.payload ?? entry))} cursor={onSelect ? 'pointer' : undefined}>
           {highlight && data.map((d) => <Cell key={d[nameKey]} fill={d[nameKey] === highlight ? BAR : '#a9a5f0'} />)}
           {labels && <LabelList dataKey={valueKey} position="top" formatter={format} style={LABEL} />}
         </Bar>
       </BarChart>
     </ResponsiveContainer>
+  );
+}
+
+const Legend = ({ series }) => (
+  <ul className="mb-3 flex flex-wrap gap-x-5 gap-y-1 text-sm">
+    {series.map((s, i) => <li key={s.key} className="flex items-center gap-2"><span className="size-3 rounded-sm" style={{ background: SERIES[i] }} aria-hidden />{s.label}</li>)}
+  </ul>
+);
+
+function SeriesTooltip({ active, payload, label, format }) {
+  if (!active || !payload?.length) return null;
+  return (
+    <div className="rounded-lg border border-line bg-surface px-3 py-2 text-sm shadow-pop">
+      <p className="text-ink-2">{label}</p>
+      {payload.map((p) => (
+        <p key={p.dataKey} className="flex items-center gap-2"><span className="size-2.5 rounded-sm" style={{ background: p.color }} aria-hidden />{p.name}<strong className="ml-auto pl-3">{format(p.value)}</strong></p>
+      ))}
+    </div>
+  );
+}
+
+/** Two to four series side by side, or stacked when they are parts of one total. series: [{ key, label }] */
+export function GroupedColumns({ data, nameKey, series, format = plain, height = 240, stacked = false, labels = !stacked, onSelect }) {
+  return (
+    <>
+      <Legend series={series} />
+      <ResponsiveContainer width="100%" height={height}>
+        <BarChart data={data} margin={{ top: 22, right: 4, bottom: 0, left: 4 }} barGap={2} onClick={onSelect && ((state) => { const row = data[Number(state?.activeTooltipIndex)]; if (row) onSelect(row); })} style={onSelect ? { cursor: 'pointer' } : undefined}>
+          <CartesianGrid vertical={false} stroke={GRID} />
+          <XAxis dataKey={nameKey} {...AXIS} axisLine={{ stroke: '#c9ccda' }} />
+          <YAxis hide />
+          <Tooltip cursor={{ fill: '#f5f6fa' }} content={<SeriesTooltip format={format} />} />
+          {series.map((s, i) => (
+            <Bar key={s.key} dataKey={s.key} name={s.label} fill={SERIES[i]} stackId={stacked ? 'all' : undefined} stroke={stacked ? '#fff' : undefined} strokeWidth={stacked ? 1 : 0} radius={stacked ? 0 : [4, 4, 0, 0]} maxBarSize={36} isAnimationActive={false}>
+              {labels && <LabelList dataKey={s.key} position="top" formatter={format} style={LABEL} />}
+            </Bar>
+          ))}
+        </BarChart>
+      </ResponsiveContainer>
+    </>
+  );
+}
+
+/** Lines over the months of a season. A gap means there is no figure, never zero. */
+export function TrendLines({ data, nameKey, series, format = plain, height = 260 }) {
+  return (
+    <>
+      <Legend series={series} />
+      <ResponsiveContainer width="100%" height={height}>
+        <LineChart data={data} margin={{ top: 10, right: 16, bottom: 0, left: 0 }}>
+          <CartesianGrid vertical={false} stroke={GRID} />
+          <XAxis dataKey={nameKey} {...AXIS} axisLine={{ stroke: '#c9ccda' }} padding={{ left: 12, right: 12 }} />
+          <YAxis {...AXIS} width={44} allowDecimals={false} />
+          <Tooltip content={<SeriesTooltip format={format} />} />
+          {series.map((s, i) => <Line key={s.key} dataKey={s.key} name={s.label} stroke={SERIES[i]} strokeWidth={2} dot={{ r: 4, fill: SERIES[i], strokeWidth: 0 }} activeDot={{ r: 6, stroke: '#fff', strokeWidth: 2 }} connectNulls={false} isAnimationActive={false} />)}
+        </LineChart>
+      </ResponsiveContainer>
+    </>
   );
 }
 

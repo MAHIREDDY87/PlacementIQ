@@ -1,8 +1,9 @@
-import { TrendingDown, TrendingUp } from 'lucide-react';
 import { useState } from 'react';
+import { Change } from '../components/analytics/Change.jsx';
 import { ChartCard, SeasonComparison } from '../components/analytics/Charts.jsx';
 import { FilterSelect } from '../components/common/Field.jsx';
 import { ExportButton, PageHeader, Panel } from '../components/common/Page.jsx';
+import { HistoryTabs } from '../components/insights/Tabs.jsx';
 import { EmptyState, Loadable, Skeleton } from '../components/common/States.jsx';
 import { useApi } from '../hooks/useApi.js';
 import { isActiveDepartment, lpa, number, percent, shortDepartment } from '../utils/format.js';
@@ -13,15 +14,6 @@ const DEPARTMENT_METRICS = {
   uniqueStudentsPlaced: { label: 'Students placed', format: (v) => number(v, '–') },
   averagePackage: { label: 'Average package', format: (v) => lpa(v, '–') },
 };
-
-/** `running` seasons are incomplete, so a lower total is not shown as a decline. */
-function Change({ from, to, points, running }) {
-  if (from === null || to === null || from === undefined) return <span className="text-ink-3">–</span>;
-  const diff = Math.round((to - from) * 10) / 10;
-  if (!diff) return <span className="text-ink-2">No change</span>;
-  const Icon = diff > 0 ? TrendingUp : TrendingDown;
-  return <span className={`inline-flex items-center gap-1 font-medium whitespace-nowrap ${running ? 'text-ink-2' : diff > 0 ? 'text-good' : 'text-bad'}`}>{!running && <Icon className="size-4" aria-hidden />}{diff > 0 ? '+' : '−'}{number(Math.abs(diff))}{points && ' points'}</span>;
-}
 
 /** rows: [{ label, values, render, points }], one value per season */
 function SeasonTable({ caption, first, seasons, rows }) {
@@ -57,6 +49,7 @@ export default function PlacementHistory() {
   return (
     <>
       <PageHeader title="Placement History" description="Every season measured the same way, side by side."><ExportButton type="history" /></PageHeader>
+      <HistoryTabs />
       <Loadable query={query} skeleton={<div className="space-y-5"><Skeleton className="h-64" /><Skeleton className="h-80" /></div>}>
         {({ items }) => (items.length ? <HistoryView seasons={items} /> : <div className="panel"><EmptyState title="No placement seasons yet" /></div>)}
       </Loadable>
