@@ -18,7 +18,7 @@ export async function remove(req, res) {
 export const updateRecruitment = async (req, res) =>
   res.json(await companyService.updateRecruitment(req.valid.params.companyId, req.valid.body, req.user));
 
-export const listAssociations = async (req, res) => res.json(await companyService.listAssociations(req.valid.query));
+export const listAssociations = async (req, res) => res.json(await companyService.listAssociations(req.valid.query, { admin: isAdmin(req) }));
 export const createAssociation = async (req, res) =>
   res.status(201).json(await companyService.createAssociation(req.valid.body, req.user));
 export const updateAssociation = async (req, res) =>

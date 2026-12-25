@@ -87,3 +87,11 @@ export const COUNTED_OFFER_STATUSES = OFFER_STATUSES.filter((status) => status !
 export const SUBMISSION_STATUSES = ['Pending', 'Approved', 'Rejected'];
 
 export const SEASON_PATTERN = /^\d{4}-\d{2}$/;
+
+/** Openings and applications */
+export const JOB_TYPES = ['Full time', 'Internship', 'Internship then full time'];
+export const ROUND_KINDS = ['Company talk', 'Resume screening', 'Online test', 'Group discussion', 'Technical interview', 'HR interview', 'Other'];
+export const APPLICATION_STAGES = ['Applied', 'In rounds', 'Selected', 'Not selected', 'Withdrawn'];
+/** Students may apply before the drive has started its rounds. */
+export const APPLY_STATUSES = ['Upcoming', 'Registration Open'];
+export const DIFFICULTIES = ['Easy', 'Moderate', 'Hard'];

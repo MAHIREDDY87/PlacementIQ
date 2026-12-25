@@ -34,7 +34,7 @@ export default function JobRoles() {
   ];
   return (
     <>
-      <PageHeader title="Job Roles" description="Standardized roles. Companies use many titles for the same job, and each title is mapped to one of these.">
+      <PageHeader title="Role Names" description="Names used to count differently titled jobs together. Students see the titles companies used, not this list.">
         {isAdmin && <Button icon={Plus} onClick={() => setDialog({ type: 'form' })}>Add role</Button>}
       </PageHeader>
       <FilterBar>

@@ -19,6 +19,13 @@ const placementSeasonSchema = new mongoose.Schema(
       ],
       default: [],
     },
+    // Limits on applying, checked for every application. Null means no limit.
+    offerRules: {
+      maxOffers: { type: Number, min: 1, default: null },
+      upliftPercent: { type: Number, min: 0, default: null },
+      maxActiveApplications: { type: Number, min: 1, default: null },
+      note: { type: String, trim: true, default: '' },
+    },
     isDemo: { type: Boolean, default: false },
   },
   { timestamps: true },

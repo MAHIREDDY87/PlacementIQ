@@ -11,6 +11,12 @@ export const date = (v, fallback = 'Not set') =>
   v ? new Date(v).toLocaleDateString(locale, { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' }) : fallback;
 export const dateTime = (v) => new Date(v).toLocaleString(locale, { dateStyle: 'medium', timeStyle: 'short' });
 export const dateInput = (v) => (v ? new Date(v).toISOString().slice(0, 10) : '');
+/** Value for a datetime-local input, in the reader's own time zone. */
+export const dateTimeInput = (v) => {
+  if (!v) return '';
+  const d = new Date(v);
+  return new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 16);
+};
 export const month = (v) => new Date(`${v}-01T00:00:00Z`).toLocaleDateString(locale, { month: 'short', year: '2-digit', timeZone: 'UTC' });
 export const plural = (n, one, many = `${one}s`) => `${number(n)} ${n === 1 ? one : many}`;
 
@@ -22,3 +28,12 @@ export const shortDepartment = (d) => SHORT_DEPARTMENTS[d] ?? d?.replace(/ Engin
 /** Departments with an eligible count or a verified offer. The rest have nothing to show. */
 export const isActiveDepartment = (d) => d.eligibleStudents !== null || d.totalOffers > 0;
 export const branches = (list) => (list?.length ? list.map(shortDepartment).join(', ') : 'All departments');
+
+/** Every cutoff of an opening in a few words, such as "CGPA 7.5, Class 12 60%". */
+export const cutoffs = (o) => [
+  o.minimumCGPA !== null && o.minimumCGPA !== undefined && `CGPA ${o.minimumCGPA}`,
+  o.minimumTenth != null && `Class 10 ${o.minimumTenth}%`,
+  o.minimumTwelfth != null && `Class 12 ${o.minimumTwelfth}%`,
+  o.activeBacklogsAllowed ? `up to ${plural(o.activeBacklogsAllowed, 'backlog')}` : 'no backlogs',
+].filter(Boolean).join(', ');
+export const money = (v) => `₹${v.toLocaleString(locale)}`;

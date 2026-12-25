@@ -1,11 +1,12 @@
 import { z } from 'zod';
-import { COMPANY_TYPES, DRIVE_TYPES, RECRUITMENT_STATUSES } from '../config/constants.js';
+import { COMPANY_TYPES, DRIVE_TYPES, JOB_TYPES, RECRUITMENT_STATUSES, ROUND_KINDS } from '../config/constants.js';
 import { normalize } from '../utils/text.js';
 import {
   count, date, department, listQuery, money, nullableDate, objectId, requiredText, season, stringList,
   text, updateOf, url,
 } from './common.js';
 
+const share = z.number('Enter a number').min(0).max(100, 'This is a percentage').nullable();
 const associationShape = {
   roleId: objectId,
   originalJobTitle: requiredText('Job title', 150).refine((v) => normalize(v), 'Job title is required'),
@@ -17,6 +18,22 @@ const associationShape = {
   jobLocation: text(200).optional(),
   applicationDeadline: nullableDate.optional(),
   requiredSkills: stringList.optional(),
+  jobType: z.enum(JOB_TYPES).optional(),
+  vacancies: count.nullable().optional(),
+  fixedPay: money.nullable().optional(),
+  stipend: z.number('Enter a number').min(0, 'Cannot be negative').max(10_000_000).nullable().optional(),
+  bond: text(500).optional(),
+  minimumTenth: share.optional(),
+  minimumTwelfth: share.optional(),
+  graduationYears: z.array(z.number().int().min(2000).max(2100)).max(10).optional(),
+  acceptsApplications: z.boolean().optional(),
+  // Rounds and questions keep their _id when edited, so applications stay linked to them.
+  rounds: z.array(z.object({
+    _id: objectId.optional(), name: requiredText('Round name', 100), kind: z.enum(ROUND_KINDS).optional(), startsAt: nullableDate.optional(),
+    venue: text(200).optional(), link: url.optional(), instructions: text(2000).optional(),
+  })).max(15).optional(),
+  questions: z.array(z.object({ _id: objectId.optional(), text: requiredText('Question', 300), required: z.boolean().optional() })).max(15).optional(),
+  attachments: z.array(z.object({ label: requiredText('Name', 100), url: url.refine(Boolean, 'Enter a link') })).max(10).optional(),
 };
 
 const companyShape = {
@@ -47,6 +64,8 @@ export const importCompaniesBody = z.object({
         line: z.number().int().min(1),
         company: text(120), companyType: text(50).default(''), visitDate: text(20).default(''), status: text(50).default(''),
         location: text(200).default(''), jobTitle: text(150).default(''), role: text(100).default(''), package: text(20).default(''),
+        branches: text(1000).default(''), cgpa: text(20).default(''), tenth: text(20).default(''), twelfth: text(20).default(''), backlogs: text(20).default(''),
+        deadline: text(20).default(''), jobType: text(50).default(''), skills: text(1000).default(''), description: text(5000).default(''),
       }),
     )
     .min(1, 'The sheet has no rows')

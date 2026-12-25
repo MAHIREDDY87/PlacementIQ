@@ -240,19 +240,37 @@ describe('importing a company sheet', () => {
 
   it('adds companies with openings, then updates them from a newer sheet without duplicates', async () => {
     const rows = [row(2, { jobTitle: 'SDE', package: '32.5', status: 'upcoming' }), row(3, { company: 'ACME.', jobTitle: 'Platform SDE', role: 'SDE' }), row(4, { company: 'Beta' })];
-    expect((await send(rows).expect(200)).body).toEqual({ created: 2, updated: 0, openings: 2 });
+    expect((await send(rows).expect(200)).body).toEqual({ created: 2, updated: 0, openings: 2, openingsUpdated: 0 });
     const list = await getJson(ctx.student, '/api/companies?sort=name');
     expect(list.items.map((c) => [c.name, c.recruitmentStatus, c.visitDate.slice(0, 10)])).toEqual([['Acme', 'Upcoming', '2025-12-05'], ['Beta', 'Upcoming', '2025-12-05']]);
     expect((await getJson(ctx.student, '/api/analytics/overall-placement')).companiesUpcoming).toBe(2);
-    expect((await send(rows).expect(200)).body).toEqual({ created: 0, updated: 0, openings: 0 });
+    expect((await send(rows).expect(200)).body).toEqual({ created: 0, updated: 0, openings: 0, openingsUpdated: 0 });
     rows[0].status = 'In Progress';
-    expect((await send(rows).expect(200)).body).toEqual({ created: 0, updated: 1, openings: 0 });
+    expect((await send(rows).expect(200)).body).toEqual({ created: 0, updated: 1, openings: 0, openingsUpdated: 0 });
+  });
+
+  it('reads who can apply, and keeps a job title nobody has used before', async () => {
+    const rows = [
+      row(2, { jobTitle: 'Reservoir Trainee', branches: 'CSE, Mining Engineering', cgpa: '7.5', tenth: '60', backlogs: '1', deadline: '01/12/2025', jobType: 'internship', skills: 'Geology; Python' }),
+      row(3, { company: 'Beta', jobTitle: 'Reservoir Trainee', branches: 'All' }),
+    ];
+    expect((await send(rows).expect(200)).body).toMatchObject({ created: 2, openings: 2 });
+    const { items } = await getJson(ctx.student, '/api/openings?sort=company');
+    expect(items[0]).toMatchObject({ originalJobTitle: 'Reservoir Trainee', eligibleBranches: ['Computer Science and Engineering', 'Mining Engineering'], minimumCGPA: 7.5, minimumTenth: 60, activeBacklogsAllowed: 1, jobType: 'Internship', requiredSkills: ['Geology', 'Python'], acceptsApplications: false });
+    expect(items[1].eligibleBranches).toEqual([]);
+    expect(await inCollege(() => Role.countDocuments({ roleName: 'Reservoir Trainee' }))).toBe(1);
+
+    // Blank cells in a newer sheet leave the saved details alone.
+    expect((await send([row(2, { jobTitle: 'Reservoir Trainee', cgpa: '8' })]).expect(200)).body).toMatchObject({ openings: 0, openingsUpdated: 1 });
+    expect((await getJson(ctx.student, `/api/openings/${items[0]._id}`))).toMatchObject({ minimumCGPA: 8, minimumTenth: 60 });
+    const { body } = await send([row(2, { jobTitle: 'X', branches: 'CSE, Wizardry' }), row(3, { jobTitle: 'Y', cgpa: '11' })]).expect(400);
+    expect(body.details.map((d) => d.message)).toEqual([expect.stringContaining('"Wizardry"'), expect.stringContaining('"11"')]);
   });
 
   it('saves nothing when any row is wrong and says which', async () => {
     const { body } = await send([
       row(2), row(3, { company: 'B', visitDate: '31/02/2026' }), row(4, { company: 'C', status: 'Completed' }),
-      row(5, { company: 'D', jobTitle: 'Astronaut' }), row(6, { company: 'E', visitDate: '' }), row(7, { company: 'F', jobTitle: 'SDE', package: '12 LPA' }),
+      row(5, { company: 'D', jobTitle: 'Astronaut', role: 'Space Traveller' }), row(6, { company: 'E', visitDate: '' }), row(7, { company: 'F', jobTitle: 'SDE', package: '12 LPA' }),
     ]).expect(400);
     expect(body.details.map((d) => /^Row (\d+)/.exec(d.message)[1]).sort()).toEqual(['3', '4', '5', '6', '7']);
     expect(await inCollege(() => Company.countDocuments())).toBe(0);

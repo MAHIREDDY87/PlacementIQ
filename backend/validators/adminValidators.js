@@ -36,7 +36,7 @@ export const listSubmissionsQuery = listQuery(['createdAt'], '-createdAt', {
 });
 
 export const listAuditQuery = listQuery(['timestamp'], '-timestamp', {
-  entityType: z.enum(['Company', 'Role', 'CompanyRole', 'PlacementSeason', 'PlacementResult', 'StudentOffer', 'User', 'Submission', 'Setting', 'College']).optional(),
+  entityType: z.enum(['Company', 'Role', 'CompanyRole', 'PlacementSeason', 'PlacementResult', 'StudentOffer', 'User', 'Submission', 'Setting', 'College', 'Application', 'CareerCard']).optional(),
 });
 
 const domain = (message) => z.string().trim().toLowerCase().regex(/^([a-z\d-]+\.)*[a-z]{2,}$/, message);

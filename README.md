@@ -19,11 +19,22 @@ A placement platform for colleges. Each college has its own private space, chose
 
 ## Features
 
-**Students** can view the dashboard, companies, job roles, role analytics, the recruitment tracker, published results, department analytics, season history and their college's official yearly results. They can search, filter and export CSV files, see their own offers, change their password, and report missing information.
+| Page | What it is for |
+| --- | --- |
+| Openings | Every job companies brought: eligible branches, cutoffs, package, deadline, and whether you qualify. Each has a description page with pay, rounds, documents and a rule-by-rule answer to "Can I apply?" |
+| My Journey | A student's applications, round by round |
+| Career Card | A student's marks, resume links, projects and work. The placement cell checks the marks. Prints as a one-page resume |
+| Planner | Visits, deadlines and rounds on a calendar, with a file for Google Calendar or Outlook |
+| Bulletin | Messages and Quick Polls for everybody, some departments or batches, or one opening's applicants |
+| Round Diaries | Students' accounts of company rounds, shown after the placement cell approves them |
+| Round Board (admin) | Move applicants through rounds, mark attendance, select them (which adds their offers), export CSV |
+| Offer rules (admin, on a season) | Most offers a student may hold, how much better the next package must be, most applications in progress |
+
+**Students** can also view the dashboard, companies, role analytics, the recruitment tracker, published results, department analytics, season history and their college's official yearly results. They can search, filter and export CSV files, see their own offers and accept or decline them, change their password, and report missing information.
 
 **Admins** can also:
 
-- manage companies, job roles, company-role links, seasons, offers and accounts
+- manage companies, openings, role names, seasons, offers and accounts
 - take results from draft to verified to published, correct them with a reason, or unpublish them
 - import companies and openings from a spreadsheet
 - review student reports and read the audit history
@@ -132,7 +143,7 @@ It needs `pdftotext`, which comes with Git for Windows. Compare the figures it p
 
 ## Import a company sheet
 
-Admin Panel, Import reads a CSV file or rows pasted from a spreadsheet, one row per opening. The columns are Company, Visit date, Status, Job title, Role, Package, Company type and Location. Dates are day first (`05/12/2026`) or `2026-12-05`. If any row is wrong nothing is saved, and the page lists the rows to fix. Importing a newer sheet updates statuses and adds new openings.
+Admin Panel, Import reads a CSV file or rows pasted from a spreadsheet, one row per opening. The columns are Company, Visit date, Status, Job title, Role, Package, Branches, CGPA, 10th, 12th, Backlogs, Deadline, Job type, Skills, Description, Company type and Location. Only Company, and Visit date for a new company, are required. A job title nobody used before is kept as it is and becomes a role name of its own. Dates are day first (`05/12/2026`) or `2026-12-05`. If any row is wrong nothing is saved, and the page lists the rows to fix. Importing a newer sheet updates statuses and opening details and adds new openings. Empty cells never erase saved details.
 
 PlacementIQ does not connect to Superset. Its [terms](https://joinsuperset.com/terms-of-service) do not allow reproducing or transferring its content without authorisation, so use a sheet the placement cell exported or agreed to share.
 
@@ -157,6 +168,11 @@ These rules live in `backend/services/analyticsService.js` and `backend/config/c
 
 **Decisions made where the requirements were open**
 
+- Role Analytics lists only jobs that companies brought, under their own titles. It can also group similar titles or kinds of work. When a college has no company records, it shows the sectors from the official report, if there is one.
+- A missing mark is never treated as zero: the student is asked to fill in their Career Card. Eligibility is checked again by the API when they apply.
+- An opening takes applications only if the admin turned them on, the company is Upcoming or Registration Open, and the deadline day has not ended in India.
+- Offer rules look at one season and count verified offers that were not withdrawn or declined. An admin can add a student past every rule.
+- Selecting a student adds an unverified offer. It counts after an admin verifies it.
 - One company document is one drive in one season. Names are compared without case or punctuation, so "Acme Corp." and "ACME corp" are the same company.
 - **Withdrawn offers do not count.** A student whose only offer is withdrawn is no longer placed. Declined offers still count, because the student did receive them. The rule is `COUNTED_OFFER_STATUSES`.
 - Published company results are the company's own report, so a withdrawal does not change them. If a job is withdrawn after publication, also correct the company's result.
@@ -200,10 +216,14 @@ Every collection except `users`, `colleges` and `settings` is separated by `coll
 | `users` | Password hash is never selected by default | `email` |
 | `companies` | One drive in one season | `collegeId + normalizedName + placementYear` |
 | `roles` | Category, aliases, skills | `collegeId + normalizedName` (aliases are checked in the service) |
-| `companyroles` | Job title, eligibility, package, deadline | `companyId + roleId + normalizedJobTitle` |
+| `companyroles` | Openings: job title, eligibility, pay, deadline, rounds, questions | `companyId + roleId + normalizedJobTitle` |
 | `placementseasons` | Dates and eligible students per department | `collegeId + name` |
 | `placementresults` | Draft, Verified or Published, with role-wise results | `companyId` |
 | `studentoffers` | Season is always copied from the company | `studentId + companyId` |
+| `applications` | One student's application, its rounds and answers | `openingId + studentId` |
+| `careercards` | Marks, resume links, projects, saved openings | `studentId` |
+| `bulletins` | Messages, their audience and poll answers | |
+| `diaries` | Accounts of company rounds and their review | |
 | `submissions` | Student reports and their review | |
 | `auditlogs` | Who changed what, before and after, and why | |
 | `settings` | Allowed email domains | `key` |
@@ -220,10 +240,14 @@ All paths start with `/api`. Everything except `/health`, `/meta`, register, log
 | Companies | `GET /companies`, `GET /companies/:id`, **A** `POST /companies`, `POST /companies/import`, `PUT /companies/:id`, `DELETE /companies/:id` |
 | Roles | `GET /roles`, `GET /roles/:id`, **A** `POST /roles`, `PUT /roles/:id`, `DELETE /roles/:id` |
 | Company roles | `GET /company-roles`, **A** `POST /company-roles`, `PUT /company-roles/:id`, `DELETE /company-roles/:id` |
+| Openings | `GET /openings`, `/openings/:id`, `/openings/journey`, `/openings/planner`, `POST /openings/:id/apply`, `/withdraw`, `PUT /openings/:id/saved`, **A** `GET /openings/:id/applicants`, `/applicants.csv`, `POST` and `PUT /openings/:id/applicants` |
+| Career Cards | `GET /career-cards/mine`, `PUT /career-cards/mine`, **A** `GET /career-cards`, `PUT /career-cards/:studentId` |
+| Bulletin | `GET /bulletins`, `/bulletins/unread`, `POST /bulletins/seen`, `/bulletins/:id/answer`, **A** `POST /bulletins`, `PUT /bulletins/:id`, `DELETE /bulletins/:id` |
+| Round Diaries | `GET /diaries`, `POST /diaries`, `DELETE /diaries/:id`, **A** `PUT /diaries/:id/review` |
 | Recruitment | `GET /recruitment`, **A** `PUT /recruitment/:companyId/status` |
 | Seasons | `GET /seasons`, **A** `POST /seasons`, `PUT /seasons/:id`, `DELETE /seasons/:id` |
 | Results | `GET /placement-results`, `GET /placement-results/:companyId` (students: published only), **A** `POST /placement-results`, `PUT /placement-results/:id`, and `PUT /placement-results/:id/verify`, `/publish`, `/unpublish` |
-| Offers | `GET /student-offers/mine`, **A** `GET /student-offers`, `POST /student-offers`, `PUT /student-offers/:id`, `DELETE /student-offers/:id` |
+| Offers | `GET /student-offers/mine`, `PUT /student-offers/mine/:id`, **A** `GET /student-offers`, `POST /student-offers`, `PUT /student-offers/:id`, `DELETE /student-offers/:id` |
 | Analytics | `GET /analytics/dashboard`, `/roles`, `/roles/:roleId/companies`, `/monthly-visits`, `/placement-years`, `/overall-placement`, `/department-wise`, `/company-results` |
 | CSV | `GET /exports/companies`, `/roles`, `/company-results`, `/overall`, `/departments`, `/history`, **A** `/offers` |
 | Official results | `GET /official-reports` |
@@ -241,6 +265,7 @@ Errors look like `{ "message": "…", "details": [{ "field": "email", "message":
 - Permissions are checked in the API. Hiding pages in the frontend is only for convenience.
 - Every request is validated, MongoDB operators are refused, and writes from unknown origins are refused.
 - Login, registration and the whole API are rate limited.
+- Joining links for rounds are sent only to applicants, and poll answers are never shown with names.
 - Drafts, admin notes and other students' details are never sent to students. CSV cells that look like formulas are neutralised.
 
 ## Tests
@@ -249,7 +274,7 @@ Errors look like `{ "message": "…", "details": [{ "field": "email", "message":
 cd backend && npm test
 ```
 
-The tests call the real API against a temporary MongoDB. They cover sign-in, every admin-only call, duplicates, role counting, the results workflow, seasons, percentages, salaries, departments, CSV files, paging, separation between colleges, sheet import, the official reports, the migration and the seed.
+The tests call the real API against a temporary MongoDB. They cover sign-in, every admin-only call, duplicates, role counting, the results workflow, seasons, percentages, salaries, departments, CSV files, paging, separation between colleges, eligibility and offer rules, applications and rounds, Career Cards, the bulletin, diaries, sheet import, the official reports, the migration and the seed.
 
 ## Deployment
 
@@ -272,6 +297,7 @@ Vercel forwards `/api` to the backend so that the browser sees one site. Keep it
 ## Known limits
 
 - Registration checks the email domain but does not send a confirmation email, so anyone can type an address at a college and see that college's published figures. Add email verification before a public launch.
+- Resumes and job documents are links, not uploads. There are no email or text messages, online tests, video calls, QR attendance, document signing or fee payments.
 - There is no self-service "forgot password". An admin sets a new one under Admin Panel, Accounts.
 - Department averages can point to one person when a department has very few offers.
 - Rate limits are kept in memory. If you run several backend instances, give the limiter a shared store.

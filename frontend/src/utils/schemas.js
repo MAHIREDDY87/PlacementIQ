@@ -15,8 +15,13 @@ export const optionalMoney = z.preprocess(toNumber, base.max(1000, 'Enter the pa
 export const requiredMoney = z.preprocess(toNumber, base.max(1000, 'Enter the package in LPA'));
 export const optionalCgpa = z.preprocess(toNumber, base.max(10, 'CGPA is out of 10').nullable());
 
+export const optionalPercent = z.preprocess(toNumber, base.max(100, 'This is a percentage').nullable());
+export const optionalAmount = z.preprocess(toNumber, base.max(10_000_000, 'Enter a smaller amount').nullable());
+
 /** "a, b , c" in a text field, a list of strings in the API. */
 export const commaList = z.string().transform((v) => [...new Set(v.split(',').map((s) => s.trim()).filter(Boolean))]);
+/** "2026, 2027" as a list of years. */
+export const yearList = z.string().trim().refine((v) => !v || v.split(',').every((y) => /^\s*20\d{2}\s*$/.test(y)), 'Enter years like 2026, 2027').transform((v) => [...new Set(v.split(',').map((y) => Number(y)).filter(Boolean))]);
 export const joinList = (list) => (list ?? []).join(', ');
 
 export const newPassword = z

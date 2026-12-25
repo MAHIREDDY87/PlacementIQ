@@ -33,9 +33,18 @@ const HEADINGS = {
   visitDate: ['visit date', 'date', 'drive date', 'date of visit'],
   status: ['status', 'recruitment status', 'drive status'],
   companyType: ['company type', 'type'],
+  branches: ['eligible branches', 'branches', 'branch', 'eligible departments', 'departments', 'eligible courses'],
+  cgpa: ['cgpa', 'minimum cgpa', 'min cgpa', 'cgpa cutoff', 'cutoff', 'cut off', 'cutoff cgpa'],
+  tenth: ['10th', 'class 10', 'minimum 10th', '10th percentage', 'x'],
+  twelfth: ['12th', 'class 12', 'minimum 12th', '12th percentage', 'xii'],
+  backlogs: ['backlogs', 'backlogs allowed', 'active backlogs', 'active backlogs allowed'],
+  deadline: ['deadline', 'apply by', 'application deadline', 'last date', 'last date to apply'],
+  jobType: ['job type', 'opportunity type', 'employment type'],
+  skills: ['skills', 'required skills'],
+  description: ['description', 'job description', 'jd'],
   location: ['location', 'job location', 'city'],
 };
-const key = (heading) => heading.toLowerCase().replace(/[^a-z]+/g, ' ').trim();
+const key = (heading) => heading.toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
 
 /** Turns a sheet with a heading row into import rows. Returns { rows, columns, ignored, problem }. */
 export function readCompanySheet(text) {

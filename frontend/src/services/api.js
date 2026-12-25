@@ -31,10 +31,12 @@ const clean = (params) => Object.fromEntries(Object.entries(params).filter(([, v
 
 export const get = async (url, params = {}, options = {}) => (await api.get(url, { params: clean(params), ...options })).data;
 
-export async function downloadCsv(type, params = {}) {
+export const downloadCsv = (type, params) => downloadFrom(`/exports/${type}`, params, `${type}.csv`);
+
+export async function downloadFrom(url, params = {}, fallbackName = 'placementiq.csv') {
   let response;
   try {
-    response = await api.get(`/exports/${type}`, { params: clean(params), responseType: 'blob' });
+    response = await api.get(url, { params: clean(params), responseType: 'blob' });
   } catch (error) {
     // Error bodies arrive as a blob too; turn them back into JSON.
     if (error.response?.data instanceof Blob) {
@@ -42,8 +44,12 @@ export async function downloadCsv(type, params = {}) {
     }
     throw error;
   }
-  const name = /filename="?([^"]+)"?/.exec(response.headers['content-disposition'])?.[1] ?? `${type}.csv`;
-  const link = Object.assign(document.createElement('a'), { href: URL.createObjectURL(response.data), download: name });
+  const name = /filename="?([^"]+)"?/.exec(response.headers['content-disposition'])?.[1] ?? fallbackName;
+  saveFile(response.data, name);
+}
+
+export function saveFile(blob, name) {
+  const link = Object.assign(document.createElement('a'), { href: URL.createObjectURL(blob), download: name });
   link.click();
   setTimeout(() => URL.revokeObjectURL(link.href), 1000);
 }

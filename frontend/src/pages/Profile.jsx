@@ -5,6 +5,7 @@ import { toast } from 'sonner';
 import { z } from 'zod';
 import { Button } from '../components/common/Button.jsx';
 import { FormError, Input, PasswordInput, Textarea } from '../components/common/Field.jsx';
+import { ConfirmDialog } from '../components/common/Modal.jsx';
 import { DefinitionList, PageHeader, Panel } from '../components/common/Page.jsx';
 import { Loadable, Skeleton } from '../components/common/States.jsx';
 import { StatusBadge } from '../components/common/StatusBadge.jsx';
@@ -46,6 +47,8 @@ function PasswordPanel() {
 
 function OwnOffers() {
   const query = useApi('/student-offers/mine');
+  const [answer, setAnswer] = useState(null);
+  const canAnswer = (o) => o.verificationStatus === 'Verified' && ['Selected', 'Offer Received'].includes(o.offerStatus);
   return (
     <Panel title="My offers" description="Only you and the placement cell can see these.">
       <Loadable query={query} skeleton={<Skeleton className="h-16" />}>
@@ -54,12 +57,21 @@ function OwnOffers() {
             {items.map((o) => (
               <li key={o._id} className="flex flex-wrap items-center justify-between gap-3 py-3">
                 <span><span className="block font-semibold">{o.companyId?.name}</span><span className="block text-sm text-ink-3">{o.roleId?.roleName}, {date(o.selectionDate)}</span></span>
-                <span className="flex items-center gap-3"><strong>{lpa(o.package)}</strong><StatusBadge status={o.offerStatus} />{o.verificationStatus !== 'Verified' && <span className="text-sm text-ink-3">Awaiting verification</span>}</span>
+                <span className="flex items-center gap-3"><strong>{lpa(o.package)}</strong><StatusBadge status={o.offerStatus} />{canAnswer(o) && <><Button size="sm" onClick={() => setAnswer({ offer: o, offerStatus: 'Accepted' })}>Accept</Button><Button size="sm" variant="secondary" onClick={() => setAnswer({ offer: o, offerStatus: 'Declined' })}>Decline</Button></>}{o.verificationStatus !== 'Verified' && <span className="text-sm text-ink-3">Awaiting verification</span>}</span>
               </li>
             ))}
           </ul>
         ) : <p className="text-ink-2">No offers recorded yet.</p>)}
       </Loadable>
+      {answer && (
+        <ConfirmDialog
+          title={`${answer.offerStatus === 'Accepted' ? 'Accept' : 'Decline'} the offer from ${answer.offer.companyId?.name}?`} confirmLabel={answer.offerStatus === 'Accepted' ? 'Accept offer' : 'Decline offer'}
+          variant={answer.offerStatus === 'Accepted' ? 'primary' : 'danger'} onClose={() => setAnswer(null)}
+          onConfirm={async () => { await api.put(`/student-offers/mine/${answer.offer._id}`, { offerStatus: answer.offerStatus }); toast.success(`Offer ${answer.offerStatus.toLowerCase()}`); query.reload(); }}
+        >
+          This tells your placement cell. You cannot change it here afterwards.
+        </ConfirmDialog>
+      )}
     </Panel>
   );
 }

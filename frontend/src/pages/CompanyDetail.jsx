@@ -16,7 +16,7 @@ import { useAuth } from '../context/AuthContext.jsx';
 import { useApi } from '../hooks/useApi.js';
 import { usePageTitle } from '../hooks/usePageTitle.js';
 import { api } from '../services/api.js';
-import { branches, date, lpa, number } from '../utils/format.js';
+import { branches, cutoffs, date, lpa, number } from '../utils/format.js';
 
 export default function CompanyDetail() {
   const { id } = useParams();
@@ -67,15 +67,15 @@ export default function CompanyDetail() {
         ]}
       />
 
-      <Panel title="Job roles" actions={isAdmin && <Button size="sm" variant="secondary" icon={Plus} onClick={() => setDialog({ type: 'role' })}>Add role</Button>}>
+      <Panel title="Openings" actions={isAdmin && <Button size="sm" variant="secondary" icon={Plus} onClick={() => setDialog({ type: 'role' })}>Add opening</Button>}>
         {company.associations.length ? (
           <ul className="divide-y divide-line">
             {company.associations.map((a) => (
               <li key={a._id} className="py-4 first:pt-0 last:pb-0">
                 <div className="flex items-start justify-between gap-3">
                   <div>
-                    <h3 className="font-bold">{a.originalJobTitle}</h3>
-                    <p className="text-sm text-ink-2">Standardized as <Link className="font-medium text-brand hover:underline" to={`/role-analytics?role=${a.roleId?._id}`}>{a.roleId?.roleName}</Link></p>
+                    <h3 className="font-bold"><Link className="hover:text-brand hover:underline" to={`/openings/${a._id}`}>{a.originalJobTitle}</Link></h3>
+                    <Link className="text-sm font-medium text-brand hover:underline" to={`/openings/${a._id}`}>Full description</Link>
                   </div>
                   <div className="flex items-center gap-1">
                     <span className="mr-2 text-lg font-bold whitespace-nowrap">{lpa(a.package, '')}</span>
@@ -85,12 +85,12 @@ export default function CompanyDetail() {
                     </>}
                   </div>
                 </div>
-                {a.description && <p className="mt-2 max-w-3xl whitespace-pre-line text-ink-2">{a.description}</p>}
+                {a.description && <p className="mt-2 line-clamp-3 max-w-3xl whitespace-pre-line text-ink-2">{a.description}</p>}
                 <dl className="mt-3 grid gap-x-6 gap-y-3 text-sm sm:grid-cols-2 lg:grid-cols-3">
                   {[
                     ['Eligible departments', branches(a.eligibleBranches)],
-                    ['Minimum CGPA', a.minimumCGPA ?? 'No minimum'],
-                    ['Active backlogs', a.activeBacklogsAllowed ? `Up to ${a.activeBacklogsAllowed}` : 'None allowed'],
+                    ['Cutoffs', cutoffs(a)],
+                    ['Job type', a.jobType],
                     ['Location', a.jobLocation || company.location || 'Not set'],
                     ['Apply by', date(a.applicationDeadline)],
                     ['Skills', a.requiredSkills.join(', ') || 'Not listed'],
@@ -99,7 +99,7 @@ export default function CompanyDetail() {
               </li>
             ))}
           </ul>
-        ) : <EmptyState title="No roles announced yet">{isAdmin ? 'Add the roles this company is hiring for.' : 'Roles appear here once they are announced.'}</EmptyState>}
+        ) : <EmptyState title="No openings announced yet">{isAdmin ? 'Add the jobs this company is hiring for.' : 'Openings appear here once they are announced.'}</EmptyState>}
       </Panel>
 
       {result?.status === 'Published' && (
@@ -123,7 +123,7 @@ export default function CompanyDetail() {
       {dialog?.type === 'status' && <StatusForm company={company} onClose={close} onSaved={reload} />}
       {dialog?.type === 'role' && <AssociationForm companyId={id} association={dialog.association} onClose={close} onSaved={reload} />}
       {dialog?.type === 'removeRole' && (
-        <ConfirmDialog title="Remove this role?" confirmLabel="Remove role" onClose={close} onConfirm={async () => { await api.delete(`/company-roles/${dialog.association._id}`); toast.success('Role removed'); reload(); }}>
+        <ConfirmDialog title="Remove this opening?" confirmLabel="Remove opening" onClose={close} onConfirm={async () => { await api.delete(`/company-roles/${dialog.association._id}`); toast.success('Opening removed'); reload(); }}>
           {dialog.association.originalJobTitle} will no longer be listed for {company.name}.
         </ConfirmDialog>
       )}

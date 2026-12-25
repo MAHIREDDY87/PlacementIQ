@@ -39,28 +39,44 @@ export async function listOffers({ page, limit, sort, search, ...filters }) {
 export const listOwnOffers = (studentId) =>
   StudentOffer.find({ studentId }).select('-__v -studentId').populate(COMPANY_AND_ROLE).sort({ selectionDate: -1 }).lean();
 
-export function createOffer(data, actor) {
+/** A student accepts or declines an offer the placement cell has verified. The first answer stands. */
+export function replyToOffer(id, { offerStatus }, student) {
   return withTransaction(async (session) => {
-    const company = await lockCompany(data.companyId, session);
-    if (['Upcoming', 'Cancelled'].includes(company.recruitmentStatus)) {
-      throw conflict(`Offers cannot be added while the drive is ${company.recruitmentStatus}`);
-    }
-    // Bumping the student's version stops the account being deleted at the same moment.
-    const student = await User.findOneAndUpdate(
-      { _id: data.studentId, role: ROLES.STUDENT, collegeId: currentCollege() },
-      { $inc: { __v: 1 } },
-      { session, timestamps: false },
-    );
-    if (!student) throw notFound('Student');
-    await assertRoleOffered(data.companyId, data.roleId, session);
-    if (await StudentOffer.exists({ studentId: data.studentId, companyId: data.companyId }).session(session)) {
-      throw conflict('This student already has an offer from this company. Edit that offer instead.');
-    }
-    // The season always comes from the company, so the two can never disagree.
-    const [offer] = await StudentOffer.create([{ ...data, placementYear: company.placementYear }], { session });
-    await audit({ session, actor, action: 'offer.create', entityType: 'StudentOffer', entity: offer, updated: offer });
-    return offer;
+    const offer = await StudentOffer.findOne({ _id: id, studentId: student._id }).session(session);
+    if (!offer) throw notFound('Offer');
+    if (offer.verificationStatus !== 'Verified') throw conflict('The placement cell has not verified this offer yet');
+    if (!['Selected', 'Offer Received'].includes(offer.offerStatus)) throw conflict('This offer has already been answered. Ask the placement cell to change it.');
+    const previous = offer.toObject();
+    offer.offerStatus = offerStatus;
+    await offer.save({ session });
+    await audit({ session, actor: student, action: 'offer.reply', entityType: 'StudentOffer', entity: offer, previous, updated: offer });
+    return { _id: offer._id, offerStatus };
   });
+}
+
+export const createOffer = (data, actor) => withTransaction((session) => createOfferIn(data, actor, session));
+
+/** For use inside a transaction that is already open. */
+export async function createOfferIn(data, actor, session) {
+  const company = await lockCompany(data.companyId, session);
+  if (['Upcoming', 'Cancelled'].includes(company.recruitmentStatus)) {
+    throw conflict(`Offers cannot be added while the drive is ${company.recruitmentStatus}`);
+  }
+  // Bumping the student's version stops the account being deleted at the same moment.
+  const student = await User.findOneAndUpdate(
+    { _id: data.studentId, role: ROLES.STUDENT, collegeId: currentCollege() },
+    { $inc: { __v: 1 } },
+    { session, timestamps: false },
+  );
+  if (!student) throw notFound('Student');
+  await assertRoleOffered(data.companyId, data.roleId, session);
+  if (await StudentOffer.exists({ studentId: data.studentId, companyId: data.companyId }).session(session)) {
+    throw conflict('This student already has an offer from this company. Edit that offer instead.');
+  }
+  // The season always comes from the company, so the two can never disagree.
+  const [offer] = await StudentOffer.create([{ ...data, placementYear: company.placementYear }], { session });
+  await audit({ session, actor, action: 'offer.create', entityType: 'StudentOffer', entity: offer, updated: offer });
+  return offer;
 }
 
 export function updateOffer(id, data, actor) {

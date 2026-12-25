@@ -38,6 +38,7 @@ const offerShape = {
   verificationStatus: z.enum(VERIFICATION_STATUSES).optional(),
 };
 export const createOfferBody = z.object({ studentId: objectId, companyId: objectId, ...offerShape });
+export const replyOfferBody = z.object({ offerStatus: z.enum(['Accepted', 'Declined'], 'Choose to accept or decline') });
 export const updateOfferBody = updateOf(offerShape);
 export const listOffersQuery = listQuery(['selectionDate', 'package', 'createdAt'], '-selectionDate', {
   placementYear: season.optional(),
@@ -47,7 +48,9 @@ export const listOffersQuery = listQuery(['selectionDate', 'package', 'createdAt
   verificationStatus: z.enum(VERIFICATION_STATUSES).optional(),
 });
 
+const limit = (max) => z.number().int().min(1).max(max).nullable().optional();
 const seasonShape = {
+  offerRules: z.object({ maxOffers: limit(20), upliftPercent: z.number().min(0).max(1000).nullable().optional(), maxActiveApplications: limit(500), note: text(2000).optional() }).optional(),
   name: season.refine((v) => (Number(v.slice(0, 4)) + 1) % 100 === Number(v.slice(5)), 'Years must be consecutive, like 2025-26'),
   startDate: date,
   endDate: date,

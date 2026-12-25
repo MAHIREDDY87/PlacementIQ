@@ -26,6 +26,12 @@ const STATUS = {
   Joined: [good, UserCheck],
   Declined: [muted, CircleX],
   Withdrawn: [bad, Ban],
+  Applied: [info, ClipboardList],
+  'In rounds': [brand, CircleDot],
+  'Not selected': [muted, CircleX],
+  Eligible: [good, CircleCheck],
+  'Not eligible': [bad, CircleX],
+  'Details needed': [warn, PencilLine],
 };
 
 export function StatusBadge({ status }) {

@@ -64,7 +64,7 @@ function SeasonView({ data, seasonLabel }) {
             { label: 'Companies coming', value: number(stats.companiesUpcoming), hint: 'Not visited yet' },
             { label: 'Hiring now', value: number(stats.companiesHiring), hint: 'Registration open or in progress' },
             { label: 'Completed', value: number(stats.companiesCompleted), hint: 'Results published' },
-            { label: 'Job roles offered', value: number(stats.rolesOffered), hint: `Of ${stats.rolesInCatalogue} standardized roles` },
+            { label: 'Job roles offered', value: number(stats.rolesOffered), hint: 'Different kinds of job' },
             { label: 'Company-role links', value: number(stats.associations), hint: 'Every opening counted' },
           ]}
         />

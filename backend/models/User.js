@@ -22,6 +22,7 @@ const userSchema = new mongoose.Schema(
     isActive: { type: Boolean, default: true },
     // Raised on password change or deactivation so older sessions stop working.
     tokenVersion: { type: Number, default: 0, select: false },
+    bulletinSeenAt: { type: Date, default: null },
     isDemo: { type: Boolean, default: false },
   },
   { timestamps: true },

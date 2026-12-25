@@ -6,7 +6,7 @@ const flag = z.enum(['true', 'false']).default('false').transform((v) => v === '
 export const roleAnalyticsQuery = z.object({
   placementYear: season.optional(),
   department: department.optional(),
-  groupBy: z.enum(['role', 'category']).default('role'),
+  groupBy: z.enum(['title', 'role', 'category']).default('role'),
   search: z.string().trim().max(100).optional(),
   sort: z
     .enum(['name', '-name', 'uniqueCompanies', '-uniqueCompanies', 'totalAssociations', '-totalAssociations'])

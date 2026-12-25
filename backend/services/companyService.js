@@ -1,4 +1,4 @@
-import { Company, CompanyRole, PlacementResult, StudentOffer } from '../models/index.js';
+import { Application, Company, CompanyRole, PlacementResult, StudentOffer } from '../models/index.js';
 import { withTransaction } from '../config/db.js';
 import { badRequest, conflict, notFound } from '../utils/AppError.js';
 import { paginate, parseSort } from '../utils/pagination.js';
@@ -55,7 +55,7 @@ export async function getCompany(id, { admin }) {
   const [decorated] = await decorate([company]);
   const [associations, seasons] = await Promise.all([
     CompanyRole.find({ companyId: id })
-      .select('-normalizedJobTitle -__v')
+      .select(`-normalizedJobTitle -__v${admin ? '' : ' -rounds.link'}`)
       .populate('roleId', 'roleName category')
       .sort({ originalJobTitle: 1 })
       .lean(),
@@ -153,6 +153,7 @@ export function deleteCompany(id, actor) {
     if (offers || results) {
       throw conflict('This company has placement results or student offers. Remove those first, or keep it for the record.', { offers, results });
     }
+    if (await Application.exists({ companyId: id }).session(session)) throw conflict('Students have applied to this company. Mark it Cancelled instead, so their record is kept.');
     const roles = await CompanyRole.deleteMany({ companyId: id }, { session });
     const drafts = await PlacementResult.deleteMany({ companyId: id }, { session });
     await company.deleteOne({ session });
@@ -194,10 +195,10 @@ async function assertRoleNotNeeded(association, session) {
   if (used) throw conflict('Results or student offers use this role for this company, so it cannot be removed or changed');
 }
 
-export function listAssociations({ page, limit, sort, companyId, roleId }) {
+export function listAssociations({ page, limit, sort, companyId, roleId }, { admin }) {
   return paginate(CompanyRole, { ...(companyId && { companyId }), ...(roleId && { roleId }) }, {
     page, limit, sort: parseSort(sort),
-    select: '-normalizedJobTitle -__v',
+    select: `-normalizedJobTitle -__v${admin ? '' : ' -rounds.link'}`,
     populate: [
       { path: 'companyId', select: 'name placementYear recruitmentStatus' },
       { path: 'roleId', select: 'roleName category' },
@@ -219,25 +220,36 @@ async function loadAssociation(id, session) {
   return association;
 }
 
-export function updateAssociation(id, data, actor) {
-  return withTransaction(async (session) => {
-    const association = await loadAssociation(id, session);
-    const previous = association.toObject();
-    if (data.roleId && data.roleId !== String(association.roleId)) {
-      await lockRole(data.roleId, session);
-      await assertRoleNotNeeded(association, session);
-    }
-    association.set(data);
-    await assertAssociationFree(association, session);
-    await association.save({ session });
-    await audit({ session, actor, action: 'companyRole.update', entityType: 'CompanyRole', entity: association, previous, updated: association });
-    return association;
-  });
+/** A round that applicants have reached stays, or their progress would point at nothing. */
+async function assertRoundsKept(association, rounds, session) {
+  const kept = new Set(rounds.map((r) => r._id && String(r._id)));
+  const removed = association.rounds.map((r) => r._id).filter((round) => !kept.has(String(round)));
+  if (removed.length && (await Application.exists({ openingId: association._id, 'rounds.roundId': { $in: removed } }).session(session))) {
+    throw conflict('Applicants have already reached a round you removed. Rename it instead.');
+  }
+}
+
+export const updateAssociation = (id, data, actor) => withTransaction((session) => updateAssociationIn(id, data, actor, session));
+
+export async function updateAssociationIn(id, data, actor, session) {
+  const association = await loadAssociation(id, session);
+  if (data.rounds) await assertRoundsKept(association, data.rounds, session);
+  const previous = association.toObject();
+  if (data.roleId && data.roleId !== String(association.roleId)) {
+    await lockRole(data.roleId, session);
+    await assertRoleNotNeeded(association, session);
+  }
+  association.set(data);
+  await assertAssociationFree(association, session);
+  await association.save({ session });
+  await audit({ session, actor, action: 'companyRole.update', entityType: 'CompanyRole', entity: association, previous, updated: association });
+  return association;
 }
 
 export function deleteAssociation(id, actor) {
   return withTransaction(async (session) => {
     const association = await loadAssociation(id, session);
+    if (await Application.exists({ openingId: id }).session(session)) throw conflict('Students have applied to this opening, so it cannot be removed. Stop accepting applications instead.');
     await assertRoleNotNeeded(association, session);
     await association.deleteOne({ session });
     await audit({ session, actor, action: 'companyRole.delete', entityType: 'CompanyRole', entity: association, previous: association });

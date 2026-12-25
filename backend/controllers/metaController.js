@@ -9,6 +9,10 @@ export async function meta(req, res) {
     driveTypes: constants.DRIVE_TYPES,
     recruitmentStatuses: constants.RECRUITMENT_STATUSES,
     offerStatuses: constants.OFFER_STATUSES,
+    jobTypes: constants.JOB_TYPES,
+    roundKinds: constants.ROUND_KINDS,
+    applicationStages: constants.APPLICATION_STAGES,
+    difficulties: constants.DIFFICULTIES,
     verificationStatuses: constants.VERIFICATION_STATUSES,
     allowedEmailDomains: await getAllowedEmailDomains(),
   });

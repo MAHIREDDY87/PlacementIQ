@@ -10,3 +10,7 @@ export { AuditLog } from './AuditLog.js';
 export { Setting } from './Setting.js';
 export { College } from './College.js';
 export { OfficialReport } from './OfficialReport.js';
+export { Application } from './Application.js';
+export { CareerCard } from './CareerCard.js';
+export { Bulletin } from './Bulletin.js';
+export { Diary } from './Diary.js';

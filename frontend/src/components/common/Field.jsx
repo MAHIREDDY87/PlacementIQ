@@ -54,7 +54,7 @@ export function Select({ label, error, hint, optional, wrapperClass, options = [
 /** Compact select for filter rows; its label is for assistive technology only. */
 export function FilterSelect({ label, value, onChange, options, all }) {
   return (
-    <select aria-label={label} className="control w-auto max-w-full pr-8" value={value} onChange={(e) => onChange(e.target.value)}>
+    <select aria-label={label} className="control w-auto max-w-full pr-8 sm:max-w-60" value={value} onChange={(e) => onChange(e.target.value)}>
       {all && <option value="">{all}</option>}
       {options.map(toOption).map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
     </select>

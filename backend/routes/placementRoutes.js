@@ -24,6 +24,7 @@ export const resultRoutes = Router()
 
 export const offerRoutes = Router()
   .get('/mine', offers.listOwn)
+  .put('/mine/:id', validate({ params: idParams, body: schema.replyOfferBody }), offers.reply)
   .get('/', requireAdmin, validate({ query: schema.listOffersQuery }), offers.list)
   .post('/', requireAdmin, validate({ body: schema.createOfferBody }), offers.create)
   .put('/:id', requireAdmin, validate({ params: idParams, body: schema.updateOfferBody }), offers.update)

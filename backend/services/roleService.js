@@ -55,14 +55,15 @@ export async function getRole(id) {
   return role;
 }
 
-export function createRole(data, actor) {
-  return withTransaction(async (session) => {
-    const role = new Role({ ...data, category: await canonicalCategory(data.category, session) });
-    await assertNamesFree(role, session);
-    await role.save({ session });
-    await audit({ session, actor, action: 'role.create', entityType: 'Role', entity: role, updated: role });
-    return role;
-  });
+export const createRole = (data, actor) => withTransaction((session) => createRoleIn(data, actor, session));
+
+/** For use inside a transaction that is already open. */
+export async function createRoleIn(data, actor, session) {
+  const role = new Role({ aliases: [], ...data, category: await canonicalCategory(data.category, session) });
+  await assertNamesFree(role, session);
+  await role.save({ session });
+  await audit({ session, actor, action: 'role.create', entityType: 'Role', entity: role, updated: role });
+  return role;
 }
 
 export function updateRole(id, data, actor) {

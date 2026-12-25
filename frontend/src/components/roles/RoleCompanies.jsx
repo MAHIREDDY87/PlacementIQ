@@ -1,3 +1,4 @@
+import { Link } from 'react-router-dom';
 import { useApi } from '../../hooks/useApi.js';
 import { branches, lpa, plural } from '../../utils/format.js';
 import { Modal } from '../common/Modal.jsx';
@@ -26,7 +27,7 @@ export function RoleCompanies({ roleId, params, seasonLabel, byCategory, onClose
                 {c.jobs.map((j) => (
                   <li key={j.id} className="flex justify-between gap-4">
                     <span>
-                      <span className="block font-medium">{j.originalJobTitle}</span>
+                      <Link to={`/openings/${j.id}`} className="block font-medium hover:text-brand hover:underline">{j.originalJobTitle}</Link>
                       <span className="block text-sm text-ink-3">{byCategory && `${j.roleName}. `}{branches(j.eligibleBranches)}{j.minimumCGPA !== null && `, CGPA ${j.minimumCGPA} and above`}</span>
                     </span>
                     <span className="font-semibold whitespace-nowrap">{lpa(j.package, '')}</span>

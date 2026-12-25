@@ -48,7 +48,10 @@ describe('role analytics', () => {
     expect(await row('Software Development Engineer', 'placementYear=2024-25')).toMatchObject({ uniqueCompanies: 1, totalAssociations: 1 });
     // All-time: Amazon is one employer that took part in two seasons.
     expect(await row('Software Development Engineer')).toMatchObject({ uniqueCompanies: 2, companySeasons: 3, totalAssociations: 4 });
-    expect(await row('iOS Developer')).toMatchObject({ uniqueCompanies: 0, totalAssociations: 0 });
+    // Nobody offered it, so it is not listed.
+    expect(await row('iOS Developer')).toBeUndefined();
+    const titles = await row('SDE 1', 'groupBy=title');
+    expect(titles).toMatchObject({ uniqueCompanies: 1, companies: ['Amazon'], roleNames: ['Software Development Engineer'] });
   });
 
   it('groups confirmed equivalents by category without double-counting a company', async () => {
@@ -75,8 +78,8 @@ describe('role analytics', () => {
     const { text, headers } = await ctx.student.get('/api/exports/roles?placementYear=2025-26&search=sde').expect(200);
     expect(headers['content-type']).toContain('text/csv');
     expect(text.replace('\uFEFF', '').trim().split('\r\n')).toEqual([
-      'Role,Category,Unique companies,Total associations,Companies',
-      'Software Development Engineer,Software Engineering,2,3,Amazon; Google',
+      'Role,Category,Unique companies,Total associations,Titles used,Companies',
+      'Software Development Engineer,Software Engineering,2,3,SDE 1; SDE Robotics; Software Development Engineer,Amazon; Google',
     ]);
   });
 });

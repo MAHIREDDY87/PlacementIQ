@@ -34,9 +34,9 @@ const exporters = {
     const { rows } = await roleAnalytics(query);
     return toCsv(
       [
-        col(query.groupBy === 'category' ? 'Standardized category' : 'Role', 'name'), col('Category', 'category'),
+        col({ category: 'Standardized category', title: 'Job title' }[query.groupBy] ?? 'Role', 'name'), col('Category', 'category'),
         col('Unique companies', 'uniqueCompanies'), col('Total associations', 'totalAssociations'),
-        col('Companies', (r) => r.companies.join('; ')),
+        col('Titles used', (r) => r.titles.join('; ')), col('Companies', (r) => r.companies.join('; ')),
       ],
       rows,
     );

@@ -178,17 +178,28 @@ const associationPipeline = ({ placementYear, department, roleIds }) => [
   { $match: { 'company.recruitmentStatus': { $ne: 'Cancelled' }, ...(placementYear && { 'company.placementYear': placementYear }) } },
 ];
 
+/**
+ * Roles companies brought to campus, by the title they used, the standardized role or its category.
+ * Roles nobody offered are left out.
+ */
 export async function roleAnalytics({ placementYear, department, groupBy = 'role', search, sort = '-uniqueCompanies' }) {
   const [roles, associations] = await Promise.all([
     Role.find().lean(),
     CompanyRole.aggregate([
       ...associationPipeline({ placementYear, department }),
-      { $project: { roleId: 1, companyId: 1, key: '$company.normalizedName', name: '$company.name' } },
+      { $project: { roleId: 1, companyId: 1, originalJobTitle: 1, normalizedJobTitle: 1, key: '$company.normalizedName', name: '$company.name' } },
     ]),
   ]);
 
   const groups = new Map();
-  roles.forEach((role) => {
+  if (groupBy === 'title') {
+    associations.forEach((a) => {
+      const role = roles.find((r) => r._id.equals(a.roleId));
+      if (!groups.has(a.normalizedJobTitle)) {
+        groups.set(a.normalizedJobTitle, { key: a.normalizedJobTitle, roleId: a.roleId, name: a.originalJobTitle, category: role?.category ?? '', roleNames: [role?.roleName ?? ''], aliases: [], roleIds: new Set() });
+      }
+    });
+  } else roles.forEach((role) => {
     const key = groupBy === 'category' ? role.category : String(role._id);
     if (!groups.has(key)) {
       groups.set(key, {
@@ -208,7 +219,7 @@ export async function roleAnalytics({ placementYear, department, groupBy = 'role
   });
 
   let rows = [...groups.values()].map(({ roleIds, ...group }) => {
-    const own = associations.filter((a) => roleIds.has(String(a.roleId)));
+    const own = associations.filter((a) => (groupBy === 'title' ? a.normalizedJobTitle === group.key : roleIds.has(String(a.roleId))));
     const employers = new Map(own.map((a) => [a.key, a.name]));
     return {
       ...group,
@@ -216,13 +227,14 @@ export async function roleAnalytics({ placementYear, department, groupBy = 'role
       companySeasons: distinctCount(own.map((a) => a.companyId)),
       totalAssociations: own.length,
       companies: [...employers.values()].sort((a, b) => a.localeCompare(b)),
+      titles: [...new Map(own.map((a) => [a.normalizedJobTitle, a.originalJobTitle])).values()].sort((a, b) => a.localeCompare(b)),
     };
-  });
+  }).filter((r) => r.totalAssociations > 0);
 
   if (search) {
     const term = normalize(search);
     rows = rows.filter((r) =>
-      [r.name, r.category, ...r.roleNames, ...r.aliases].some((text) => normalize(text).includes(term)));
+      [r.name, r.category, ...r.roleNames, ...r.aliases, ...r.titles].some((text) => normalize(text).includes(term)));
   }
   const field = sort.replace('-', '');
   const direction = sort.startsWith('-') ? -1 : 1;
@@ -234,7 +246,7 @@ export async function roleAnalytics({ placementYear, department, groupBy = 'role
   return {
     rows,
     totals: {
-      rolesOffered: rows.filter((r) => r.totalAssociations > 0).length,
+      rolesOffered: rows.length,
       associations: rows.reduce((n, r) => n + r.totalAssociations, 0),
     },
   };
