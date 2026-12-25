@@ -95,17 +95,18 @@ These rules live in `backend/services/analyticsService.js` and `backend/config/c
 | Unique companies per role | A company counts once per role per season, however many openings it has. Cancelled drives are left out; upcoming ones are included because the role has been announced |
 | Total associations | Every company-role link, so two differently titled SDE jobs at one company are two |
 | All seasons | A company counts once as a unique company, and once per season under "company seasons" |
-| Total offers | Every verified offer |
-| Students placed | Distinct students with at least one verified offer |
+| Total offers | Every verified offer that was not withdrawn |
+| Students placed | Distinct students with at least one verified offer that was not withdrawn |
 | Placement percentage | Students placed ÷ eligible students. Not available unless every department has an eligible count for the season |
-| Average and median package | Over every verified offer. The Placement Results page also shows them over each student's best offer |
+| Average and median package | Over the same offers. The Placement Results page also shows them over each student's best offer |
 | Highest package | The highest verified offer or published company result |
 | Company-reported totals | Sums of published results. Shown separately, because a student selected twice is in them twice |
 
 **Decisions made where the requirements were open**
 
 - One company document is one drive in one season. Names are compared without case or punctuation, so "Acme Corp." and "ACME corp" are the same company.
-- **Declined and withdrawn offers count** as offers, and their students as placed, because the definition is "every verified offer". To change this, edit `COUNTED_OFFER_STATUSES`.
+- **Withdrawn offers do not count.** A student whose only offer is withdrawn is no longer placed. Declined offers still count, because the student did receive them. The rule is `COUNTED_OFFER_STATUSES`.
+- Published company results are the company's own report, so a withdrawal does not change them. If a job is withdrawn after publication, also correct the company's result.
 - A student can hold one offer per company drive, and offers from many companies.
 - A role's *category* is its confirmed standardized identity. SDE and Software Engineer stay separate roles in one category, and Role Analytics can count by role or by category.
 - Only publishing results makes a drive Completed. Published results must be unpublished before its status can change.

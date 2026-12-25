@@ -58,10 +58,10 @@ export default function OverallResults() {
               </Panel>
             </div>
             <StatGroup title="Offers" columns="sm:grid-cols-5" items={[
-              { label: 'Total offers', value: number(data.totalOffers), hint: 'All verified offers' },
+              { label: 'Total offers', value: number(data.totalOffers), hint: 'Verified, not withdrawn' },
               { label: 'Accepted', value: number(data.acceptedOffers) },
               { label: 'Declined', value: number(data.declinedOffers) },
-              { label: 'Withdrawn', value: number(data.withdrawnOffers) },
+              { label: 'Withdrawn', value: number(data.withdrawnOffers), hint: 'Not counted in any total' },
               { label: 'Multiple offers', value: number(data.studentsWithMultipleOffers), hint: 'Students with two or more' },
             ]} />
             <StatGroup title="Companies" columns="sm:grid-cols-4" items={[

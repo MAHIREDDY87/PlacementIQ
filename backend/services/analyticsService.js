@@ -13,15 +13,15 @@ import { normalize } from '../utils/text.js';
  *                     once here and once per season in `companySeasons`.
  * - visited           drives in VISITED_STATUSES. The visit date alone never decides this.
  * - associations      CompanyRole records of drives that were not cancelled.
- * - offers            verified StudentOffer records.
- * - students placed   distinct students with at least one verified offer.
+ * - offers            verified StudentOffer records that were not withdrawn.
+ * - students placed   distinct students with at least one such offer.
  * - salary figures    offer-level unless a field name says otherwise.
  */
 
 const seasonFilter = (placementYear) => (placementYear ? { placementYear } : {});
+const allVerifiedOffers = (placementYear) => ({ ...seasonFilter(placementYear), verificationStatus: 'Verified' });
 const verifiedOffers = (placementYear) => ({
-  ...seasonFilter(placementYear),
-  verificationStatus: 'Verified',
+  ...allVerifiedOffers(placementYear),
   offerStatus: { $in: COUNTED_OFFER_STATUSES },
 });
 const distinctCount = (values) => new Set(values.map(String)).size;
@@ -56,7 +56,11 @@ async function loadEligible(placementYear) {
 
 // Offers
 
-function summarizeOffers(offers, eligible) {
+const isCounted = (offer) => COUNTED_OFFER_STATUSES.includes(offer.offerStatus);
+
+/** Takes every verified offer. Withdrawn ones are reported but left out of all other figures. */
+function summarizeOffers(verified, eligible) {
+  const offers = verified.filter(isCounted);
   const best = new Map();
   const perStudent = new Map();
   offers.forEach((o) => {
@@ -80,7 +84,7 @@ function summarizeOffers(offers, eligible) {
     studentsWithMultipleOffers: [...perStudent.values()].filter((n) => n > 1).length,
     acceptedOffers: byStatus('Accepted'),
     declinedOffers: byStatus('Declined'),
-    withdrawnOffers: byStatus('Withdrawn'),
+    withdrawnOffers: verified.filter((o) => o.offerStatus === 'Withdrawn').length,
     eligibleStudents: eligible,
     studentsNotPlaced: placementPercentage === null ? null : eligible - placedStudentSeasons,
     placementPercentage,
@@ -93,7 +97,7 @@ function summarizeOffers(offers, eligible) {
 }
 
 const loadOffers = (placementYear) =>
-  StudentOffer.find(verifiedOffers(placementYear))
+  StudentOffer.find(allVerifiedOffers(placementYear))
     .select('studentId roleId package offerStatus placementYear')
     .lean();
 
@@ -301,7 +305,7 @@ export async function monthlyVisits(placementYear) {
 export async function departmentAnalytics(placementYear) {
   const [offers, eligible, associations] = await Promise.all([
     StudentOffer.aggregate([
-      { $match: verifiedOffers(placementYear) },
+      { $match: allVerifiedOffers(placementYear) },
       { $lookup: { from: 'users', localField: 'studentId', foreignField: '_id', as: 'student' } },
       { $lookup: { from: 'roles', localField: 'roleId', foreignField: '_id', as: 'role' } },
       {
@@ -322,7 +326,7 @@ export async function departmentAnalytics(placementYear) {
   return DEPARTMENTS.map((department) => {
     const own = offers.filter((o) => o.department === department);
     const roles = new Map();
-    own.forEach((o) => roles.set(o.role, (roles.get(o.role) ?? 0) + 1));
+    own.filter(isCounted).forEach((o) => roles.set(o.role, (roles.get(o.role) ?? 0) + 1));
     const open = associations.filter((a) => !a.eligibleBranches.length || a.eligibleBranches.includes(department));
     const { salary, ...summary } = summarizeOffers(own, eligible.byDepartment.get(department));
     return {

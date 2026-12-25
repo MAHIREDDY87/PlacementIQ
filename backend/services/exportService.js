@@ -67,7 +67,7 @@ const exporters = {
       ['Unique students placed', o.uniqueStudentsPlaced],
       ['Students not yet placed', o.studentsNotPlaced],
       ['Students with multiple offers', o.studentsWithMultipleOffers],
-      ['Total verified offers', o.totalOffers],
+      ['Total verified offers (excluding withdrawn)', o.totalOffers],
       ['Accepted offers', o.acceptedOffers],
       ['Declined offers', o.declinedOffers],
       ['Withdrawn offers', o.withdrawnOffers],

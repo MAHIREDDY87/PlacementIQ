@@ -108,6 +108,32 @@ describe('placement analytics', () => {
     });
   });
 
+  it('lowers every count when an offer is withdrawn, but not when it is declined', async () => {
+    const { items } = await getJson(admin, '/api/student-offers?limit=50');
+    const withdraw = (student, company) =>
+      admin
+        .put(`/api/student-offers/${items.find((o) => o.studentId._id === String(student._id) && o.companyId._id === company._id)._id}`)
+        .send({ offerStatus: 'Withdrawn' })
+        .expect(200);
+
+    // s2 had one offer and is no longer placed.
+    await withdraw(s2, a);
+    expect(await overall()).toMatchObject({
+      totalOffers: 2, uniqueStudentsPlaced: 1, withdrawnOffers: 1, studentsNotPlaced: 9, placementPercentage: 10, averagePackage: 20,
+    });
+    // s1 loses the accepted offer but still received the declined one.
+    await withdraw(s1, a);
+    expect(await overall()).toMatchObject({
+      totalOffers: 1, uniqueStudentsPlaced: 1, studentsWithMultipleOffers: 0, acceptedOffers: 0, declinedOffers: 1, withdrawnOffers: 2,
+    });
+    const departments = await getJson(ctx.student, '/api/analytics/department-wise?placementYear=2025-26');
+    expect(departments.items.find((d) => d.department === ECE)).toMatchObject({
+      totalOffers: 0, uniqueStudentsPlaced: 0, withdrawnOffers: 1, averagePackage: null, roleDistribution: [],
+    });
+    const dashboard = await getJson(ctx.student, '/api/analytics/dashboard?placementYear=2025-26');
+    expect(dashboard.placementsByRole).toMatchObject([{ role: 'SDE', offers: 1, students: 1 }]);
+  });
+
   it('keeps company-reported selections apart from students placed', async () => {
     await publish(admin, await addResult(admin, a, [{ roleId: sde._id, selectedCount: 5 }]));
     await publish(admin, await addResult(admin, b, [{ roleId: sde._id, selectedCount: 4 }]));

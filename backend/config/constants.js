@@ -32,11 +32,10 @@ export const OFFER_STATUSES = ['Selected', 'Offer Received', 'Accepted', 'Declin
 export const VERIFICATION_STATUSES = ['Pending', 'Verified', 'Rejected'];
 
 /**
- * Offer statuses that count towards "total offers" and "students placed" once verified.
- * The product definition is "every verified offer", so all statuses are included.
- * Remove 'Withdrawn' here if the placement cell decides rescinded offers should not count.
+ * Offer statuses that count towards offers, students placed and salary figures once verified.
+ * A withdrawn offer no longer exists, so it lowers the counts. A declined one was still received.
  */
-export const COUNTED_OFFER_STATUSES = [...OFFER_STATUSES];
+export const COUNTED_OFFER_STATUSES = OFFER_STATUSES.filter((status) => status !== 'Withdrawn');
 
 export const SUBMISSION_STATUSES = ['Pending', 'Approved', 'Rejected'];
 
