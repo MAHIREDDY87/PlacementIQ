@@ -181,6 +181,26 @@ describe('marks', () => {
   });
 });
 
+describe('semester results', () => {
+  const save = (agent, currentSemester, semesters) => agent.put('/api/marks/mine/semesters').send({ currentSemester, semesters });
+  const rows = [8.1, 8.4, 7.9, 8.6].map((sgpa, i) => ({ sgpa, cgpa: 8 + i / 10 }));
+
+  it('go up to the semester before the current one, and set the CGPA', async () => {
+    await save(student, 5, rows.slice(0, 3)).expect(400);
+    await save(student, 5, rows.map((r) => ({ ...r, sgpa: 11 }))).expect(400);
+    await save(student, 5, rows.map(({ sgpa }) => ({ sgpa }))).expect(400);
+    await save(admin, 5, rows).expect(403);
+    expect((await save(student, 5, rows).expect(200)).body).toMatchObject({ currentSemester: 5, semesters: rows, cgpa: 8.3 });
+    // The typed CGPA cannot disagree with the semesters.
+    expect((await saveMarks(student, { cgpa: 9.9 })).body.cgpa).toBe(8.3);
+    const id = String(ctx.studentUser._id);
+    await admin.put(`/api/marks/${id}`).send({ verified: true }).expect(200);
+    expect((await save(student, 5, rows)).body.verifiedAt).toBeTruthy();
+    expect((await save(student, 5, [...rows.slice(0, 3), { sgpa: 9, cgpa: 8.5 }])).body.verifiedAt).toBeNull();
+    await save(student, 1, []).expect(200);
+  });
+});
+
 describe('offers', () => {
   it('can be answered once, after they are verified, by their owner', async () => {
     const running = await addCompany(admin, 'Beta');

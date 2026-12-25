@@ -23,8 +23,19 @@ export async function getOwnMarks(user) {
 export async function saveOwnMarks(data, user) {
   return withTransaction(async (session) => {
     const record = (await AcademicRecord.findOne({ studentId: user._id }).session(session)) ?? new AcademicRecord({ studentId: user._id });
+    if (record.semesters.length) data = { ...data, cgpa: record.semesters.at(-1).cgpa };
     if (MARKS.some((key) => key in data && data[key] !== record[key])) record.verifiedAt = null;
     record.set(data);
+    await record.save({ session });
+    return present(record);
+  });
+}
+
+export function saveSemesters({ currentSemester, semesters }, user) {
+  return withTransaction(async (session) => {
+    const record = (await AcademicRecord.findOne({ studentId: user._id }).session(session)) ?? new AcademicRecord({ studentId: user._id });
+    record.set({ currentSemester, semesters, ...(semesters.length && { cgpa: semesters.at(-1).cgpa }) });
+    if (record.isModified('semesters') || record.isModified('cgpa')) record.verifiedAt = null;
     await record.save({ session });
     return present(record);
   });

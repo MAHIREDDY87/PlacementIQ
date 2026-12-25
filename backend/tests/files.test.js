@@ -102,10 +102,12 @@ describe('documents', () => {
     const missing = async () => (await getJson(ctx.student, `/api/openings/${_id}`)).missingFiles.map((f) => f.kind);
     const kinds = ['resume', 'tenth', 'twelfth', 'btech'];
     for (const [i, kind] of kinds.entries()) {
-      expect(await missing()).toEqual(kinds.slice(i));
-      expect((await apply().expect(409)).body.message).toMatch(/Upload these first/);
+      expect(await missing()).toEqual([...kinds.slice(i), 'semesters']);
+      expect((await apply().expect(409)).body.message).toMatch(/Add these first/);
       await upload(ctx.student, kind).expect(201);
     }
+    expect((await apply().expect(409)).body.message).toBe('Add these first: Semester results');
+    await ctx.student.put('/api/marks/mine/semesters').send({ currentSemester: 2, semesters: [{ sgpa: 8, cgpa: 8 }] }).expect(200);
     expect(await missing()).toEqual([]);
     // With no choice made, the primary resume is sent.
     const primary = (await mine(ctx.student)).find((f) => f.kind === 'resume')._id;
@@ -122,6 +124,7 @@ describe('documents', () => {
     const resume = (await upload(ctx.student, 'resume').expect(201)).body;
     const project = (await upload(ctx.student, 'project').expect(201)).body;
     for (const kind of ['tenth', 'twelfth', 'btech']) await upload(ctx.student, kind).expect(201);
+    await ctx.student.put('/api/marks/mine/semesters').send({ currentSemester: 1, semesters: [] }).expect(200);
     expect((await getJson(ctx.student, `/api/openings/${_id}`)).resumes.map((r) => r._id)).toEqual([resume._id]);
     await ctx.student.post(`/api/openings/${_id}/apply`).send({ resumeId: project._id }).expect(400);
     await ctx.student.post(`/api/openings/${_id}/apply`).send({ resumeId: resume._id }).expect(201);

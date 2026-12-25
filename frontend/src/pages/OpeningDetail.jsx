@@ -42,9 +42,9 @@ function FitPanel({ opening, onApply, onWithdraw }) {
         {!applied && needsCard && <Button to="/marks" variant="secondary" className="w-full">Fill in your marks</Button>}
         {!applied && opening.open && fit.result === 'Eligible' && missing.length > 0 && (
           <>
-            <p className="text-sm"><strong>Upload before you can apply:</strong> {missing.map((f) => f.label).join(', ')}.</p>
+            <p className="text-sm"><strong>Add before you can apply:</strong> {missing.map((f) => f.label).join(', ')}.</p>
             {missing.some((f) => f.kind === 'resume') && <Button to="/documents" variant="secondary" className="w-full">Upload your resume</Button>}
-            {missing.some((f) => f.kind !== 'resume') && <Button to="/marks" variant="secondary" className="w-full">Upload your marksheets</Button>}
+            {missing.some((f) => f.kind !== 'resume') && <Button to="/marks" variant="secondary" className="w-full">Complete My Marks</Button>}
           </>
         )}
         {!applied && opening.open && fit.result === 'Eligible' && !missing.length && <Button className="w-full" onClick={onApply}>Apply</Button>}

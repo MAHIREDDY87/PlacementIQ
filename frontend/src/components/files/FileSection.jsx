@@ -5,7 +5,6 @@ import { api, downloadFrom, errorMessage } from '../../services/api.js';
 import { date } from '../../utils/format.js';
 import { ACCEPT, FILE_LABELS, fileKind, fileProblem, fileSize, uploadDocument } from '../../utils/files.js';
 import { Button, IconButton } from '../common/Button.jsx';
-import { Input } from '../common/Field.jsx';
 import { Menu } from '../common/Menu.jsx';
 import { ConfirmDialog } from '../common/Modal.jsx';
 import { Panel } from '../common/Page.jsx';
@@ -55,13 +54,12 @@ export function FileList({ files, onRemove, onPrimary, showKind }) {
   );
 }
 
-const RequiredMark = () => <><span aria-hidden className="ml-1 text-bad">*</span><span className="sr-only"> (compulsory)</span></>;
+export const RequiredMark = () => <><span aria-hidden className="ml-1 text-bad">*</span><span className="sr-only"> (compulsory)</span></>;
 export const RequiredNote = () => <p className="mb-5 text-sm text-ink-2"><span className="font-bold text-bad">*</span> Compulsory. You need these before you can apply to a company.</p>;
 
 /** One kind of document: what is there, and a way to add more. `single` kinds are replaced by the next upload. */
-export function FileSection({ kind, title, description, files, max, single, required, withPrimary, uploadLabel = 'Upload file', titleLabel, titlePlaceholder, removeNote = 'You can upload it again at any time.', onChanged }) {
+export function FileSection({ kind, title, description, files, max, single, required, withPrimary, uploadLabel = 'Upload file', removeNote = 'You can upload it again at any time.', onChanged }) {
   const input = useRef(null);
-  const [name, setName] = useState('');
   const [problem, setProblem] = useState('');
   const [progress, setProgress] = useState(null);
   const [removing, setRemoving] = useState(null);
@@ -73,9 +71,8 @@ export function FileSection({ kind, title, description, files, max, single, requ
     if (wrong) return;
     setProgress(file.name);
     try {
-      await uploadDocument(file, { kind, title: single ? undefined : name.trim() || baseName(file.name).slice(0, 120) });
+      await uploadDocument(file, { kind, title: single ? undefined : baseName(file.name).slice(0, 120) });
       toast.success(`${file.name} uploaded`);
-      setName('');
       onChanged();
     } catch (error) {
       setProblem(errorMessage(error));
@@ -101,7 +98,6 @@ export function FileSection({ kind, title, description, files, max, single, requ
             className="flex flex-wrap items-end gap-3"
             onDragOver={(e) => e.preventDefault()} onDrop={(e) => { e.preventDefault(); if (e.dataTransfer.files[0] && !progress) send(e.dataTransfer.files[0]); }}
           >
-            {titleLabel && <Input label={titleLabel} optional placeholder={titlePlaceholder} maxLength={120} wrapperClass="min-w-52 flex-1" value={name} onChange={(e) => setName(e.target.value)} />}
             <input ref={input} type="file" accept={ACCEPT} className="sr-only" tabIndex={-1} aria-label={`File for ${title}`} onChange={(e) => { const [file] = e.target.files; e.target.value = ''; if (file) send(file); }} />
             <Button icon={Upload} variant={files.length ? 'secondary' : 'primary'} loading={Boolean(progress)} onClick={() => input.current.click()} aria-label={`Upload ${title}`}>{progress ? 'Uploading…' : single && files.length ? 'Replace file' : uploadLabel}</Button>
           </div>

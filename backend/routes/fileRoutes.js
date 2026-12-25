@@ -42,5 +42,6 @@ export const profileRoutes = Router()
 export const markRoutes = Router()
   .get('/mine', requireStudent, async (req, res) => res.json(await academics.getOwnMarks(req.user)))
   .put('/mine', requireStudent, validate({ body: schema.marksBody }), async (req, res) => res.json(await academics.saveOwnMarks(req.valid.body, req.user)))
+  .put('/mine/semesters', requireStudent, validate({ body: schema.semestersBody }), async (req, res) => res.json(await academics.saveSemesters(req.valid.body, req.user)))
   .get('/', requireAdmin, validate({ query: schema.listMarksQuery }), async (req, res) => res.json(await academics.listStudents(req.valid.query)))
   .put('/:id', requireAdmin, validate({ params: idParams, body: schema.reviewMarksBody }), async (req, res) => res.json(await academics.reviewMarks(req.valid.params.id, req.valid.body, req.user)));

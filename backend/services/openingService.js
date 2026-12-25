@@ -158,7 +158,7 @@ export async function getOpening(id, user) {
   if (me) {
     const files = await listFiles([user._id]);
     item.resumes = files.filter((f) => f.kind === 'resume');
-    item.missingFiles = missingFiles(files);
+    item.missingFiles = missingFiles(files, me.card);
   } else await addApplicantCounts([item]);
   item.others = await CompanyRole.find({ companyId: company._id, _id: { $ne: id } }).select('originalJobTitle package').sort({ originalJobTitle: 1 }).lean();
   return item;
@@ -184,8 +184,8 @@ export function apply(id, { resumeId = null, answers = [] }, user) {
       throw conflict(fit.result === 'Not eligible' ? `You do not meet the requirements: ${reasons.join(', ')}` : `Fill in your marks first: ${reasons.join(', ')}`, fit.checks);
     }
     const files = await listFiles([user._id], session);
-    const needed = missingFiles(files);
-    if (needed.length) throw conflict(`Upload these first: ${needed.map((f) => f.label).join(', ')}`);
+    const needed = missingFiles(files, me.card);
+    if (needed.length) throw conflict(`Add these first: ${needed.map((f) => f.label).join(', ')}`);
     // The primary resume comes first, so it is the one sent when none is chosen.
     const resume = files.find((f) => f.kind === 'resume' && (!resumeId || String(f._id) === resumeId));
     if (!resume) throw badRequest('Choose one of your own resumes');

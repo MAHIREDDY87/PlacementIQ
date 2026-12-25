@@ -24,7 +24,7 @@ A placement platform for colleges. Each college has its own private space, chose
 | Openings | Every job companies brought: eligible branches, cutoffs, package, deadline, and whether you qualify. Each has a description page with pay, rounds, documents and a rule-by-rule answer to "Can I apply?" |
 | My Journey | A student's applications, round by round |
 | My Documents | A student's resumes, internships and projects, uploaded and downloaded as PDF or Word files. The primary resume is offered first when applying |
-| My Marks | Class 10, Class 12 and B.Tech marks with their marksheets. The placement cell checks them |
+| My Marks | Class 10, Class 12 and B.Tech marks with their marksheets. SGPA and CGPA of each finished semester are read from the uploaded grade sheet, in the browser, for the student to check and save. The placement cell checks them |
 | Profile | Account details, a photo and the password |
 | Placement Results | One year at a time: the college's official report, the change from the year before, and what the placement cell recorded |
 | Planner | Visits, deadlines and rounds on a calendar, with a file for Google Calendar or Outlook |
@@ -194,7 +194,7 @@ The newer figures (months, comparisons, categories, index, progress, timeline an
 
 - Role Analytics lists only jobs that companies brought, under their own titles. It can also group similar titles or kinds of work. When a college has no company records, it shows the sectors from the official report, if there is one.
 - A missing mark is never treated as zero: the student is asked to fill in My Marks. Eligibility is checked again by the API when they apply.
-- A resume and the Class 10, Class 12 and B.Tech marksheets are compulsory. A student cannot apply until all four are uploaded.
+- A resume and the Class 10, Class 12 and B.Tech marksheets are compulsory, and so are the semester results. A student cannot apply until all of them are there.
 - An opening takes applications only if the admin turned them on, the company is Upcoming or Registration Open, and the deadline day has not ended in India.
 - Offer rules look at one season and count verified offers that were not withdrawn or declined. An admin can add a student past every rule.
 - Selecting a student adds an unverified offer. It counts after an admin verifies it.
@@ -268,7 +268,7 @@ All paths start with `/api`. Everything except `/health`, `/meta`, register, log
 | Roles | `GET /roles`, `GET /roles/:id`, **A** `POST /roles`, `PUT /roles/:id`, `DELETE /roles/:id` |
 | Company roles | `GET /company-roles`, **A** `POST /company-roles`, `PUT /company-roles/:id`, `DELETE /company-roles/:id` |
 | Openings | `GET /openings`, `/openings/:id`, `/openings/journey`, `/openings/planner`, `/openings/for-you` (students), `POST /openings/:id/apply`, `/withdraw`, `PUT /openings/:id/saved`, **A** `GET /openings/:id/applicants`, `/applicants.csv`, `POST` and `PUT /openings/:id/applicants` |
-| Marks | `GET /marks/mine`, `PUT /marks/mine`, **A** `GET /marks`, `PUT /marks/:studentId` |
+| Marks | `GET /marks/mine`, `PUT /marks/mine`, `PUT /marks/mine/semesters`, **A** `GET /marks`, `PUT /marks/:studentId` |
 | Documents | `GET /documents/mine`, `POST /documents?kind=&title=&fileName=` with the file as the body (`application/octet-stream`), `GET /documents/:id/download`, `PUT /documents/:id/primary`, `DELETE /documents/:id` |
 | Photo | `PUT /profile/photo` with the picture as the body, `DELETE /profile/photo`, `GET /profile/photo/:userId` |
 | Bulletin | `GET /bulletins`, `/bulletins/unread`, `POST /bulletins/seen`, `/bulletins/:id/answer`, **A** `POST /bulletins`, `PUT /bulletins/:id`, `DELETE /bulletins/:id` |

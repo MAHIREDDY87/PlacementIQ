@@ -9,6 +9,9 @@ const academicRecordSchema = new mongoose.Schema(
   {
     studentId: { type: mongoose.Schema.Types.ObjectId, ref: 'User', required: true, unique: true },
     cgpa: { type: Number, min: 0, max: 10, default: null },
+    // Finished semesters in order, first to last. The CGPA above is then the latest of these.
+    currentSemester: { type: Number, min: 1, max: 10, default: null },
+    semesters: [{ _id: false, sgpa: { type: Number, min: 0, max: 10, required: true }, cgpa: { type: Number, min: 0, max: 10, required: true } }],
     activeBacklogs: { type: Number, min: 0, default: null },
     tenthPercent: percent,
     twelfthPercent: percent,

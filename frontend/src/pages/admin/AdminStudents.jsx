@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { toast } from 'sonner';
+import { PlainTable } from '../../components/analytics/Charts.jsx';
 import { Avatar } from '../../components/common/Avatar.jsx';
 import { Button } from '../../components/common/Button.jsx';
 import { DataTable, Pagination } from '../../components/common/DataTable.jsx';
@@ -38,6 +39,12 @@ function StudentDialog({ student, onClose, onSaved }) {
           ['Phone', marks?.phone || 'Not filled in'],
           ['Marks checked', marks?.verifiedAt ? date(marks.verifiedAt) : 'Not yet'],
         ]} />
+        {marks?.semesters?.length > 0 && (
+          <div>
+            <h3 className="mb-1 font-bold">Semester results</h3>
+            <PlainTable caption="Semester results" headers={['Semester', 'SGPA', 'CGPA']} rows={marks.semesters.map((s, i) => [i + 1, s.sgpa, s.cgpa])} />
+          </div>
+        )}
         <div>
           <h3 className="mb-2 font-bold">Uploaded files</h3>
           {files.length ? <FileList files={files} showKind /> : <p className="text-ink-2">Nothing uploaded yet.</p>}

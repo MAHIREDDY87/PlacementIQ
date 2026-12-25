@@ -11,8 +11,11 @@ const uncheckMarks = (studentId, session) => AcademicRecord.updateOne({ studentI
 export const listFiles = (studentIds, session = null) =>
   StudentFile.find({ studentId: { $in: studentIds }, removedAt: null }).select(FIELDS).sort({ isPrimary: -1, createdAt: -1 }).session(session).lean();
 
-/** Compulsory files that are not there yet: [{ kind, label }]. */
-export const missingFiles = (files) => REQUIRED_KINDS.filter((kind) => !files.some((f) => f.kind === kind)).map((kind) => ({ kind, label: STUDENT_FILE_KINDS[kind].label }));
+/** What a student must still add before applying: [{ kind, label }]. The current semester is saved together with the results. */
+export const missingFiles = (files, record) => [
+  ...REQUIRED_KINDS.filter((kind) => !files.some((f) => f.kind === kind)).map((kind) => ({ kind, label: STUDENT_FILE_KINDS[kind].label })),
+  ...(record?.currentSemester ? [] : [{ kind: 'semesters', label: 'Semester results' }]),
+];
 
 export function uploadFile({ kind, title, fileName }, data, user) {
   if (!Buffer.isBuffer(data) || !data.length) throw badRequest('Choose a file to upload');
