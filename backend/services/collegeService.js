@@ -5,6 +5,7 @@ import { College, User } from '../models/index.js';
 import { conflict, notFound } from '../utils/AppError.js';
 import { isSharedEnding } from '../utils/domains.js';
 import { audit } from './auditService.js';
+import { officialCollege, officialDomains, saveOfficialReports } from './officialReportService.js';
 import { ensureRoles } from './roleService.js';
 
 /**
@@ -20,6 +21,12 @@ export function collegeDomain(domain, allowed) {
   return `${domain.slice(0, -shared.length - 1).split('.').at(-1)}.${shared}`;
 }
 
+/**
+ * The endings people may register with. When the site is open to many colleges (a shared ending such
+ * as ac.in is allowed), colleges with official reports are welcome too, whatever their address ends in.
+ */
+export const registrationDomains = (allowed) => (allowed.some(isSharedEnding) ? [...allowed, ...officialDomains()] : allowed);
+
 /** cse.iitx.ac.in, iitx.ac.in, ac.in, in */
 const parents = (domain) => domain.split('.').map((_, i, parts) => parts.slice(i).join('.'));
 
@@ -30,7 +37,7 @@ export async function findCollegeByDomain(domain) {
   return colleges.sort((a, b) => best(a) - best(b))[0] ?? null;
 }
 
-/** Creates a college with the standard job roles, so its placement cell can start straight away. */
+/** Creates a college with the standard job roles and any official reports, so it is useful straight away. */
 export async function createCollege(data, actor) {
   const _id = new mongoose.Types.ObjectId();
   return runInCollege(_id, () =>
@@ -40,12 +47,21 @@ export async function createCollege(data, actor) {
       }
       const [college] = await College.create([{ ...data, _id }], { session });
       await ensureRoles(session);
+      const official = data.isDemo ? null : officialCollege(...data.emailDomains);
+      if (official) await saveOfficialReports(official, session);
       await audit({ session, actor, action: 'college.create', entityType: 'College', entity: college, updated: college });
       return college;
     }));
 }
 
-/** The college an address belongs to. The first person from a new college supplies its name. */
+/** The college at this domain if we have official reports for it, created when needed. Otherwise null. */
+export async function ensureOfficialCollege(domain) {
+  const official = officialCollege(...parents(domain));
+  if (!official) return null;
+  return (await findCollegeByDomain(domain)) ?? createCollege(official.details);
+}
+
+/** The college an address belongs to. The first person from an unknown college supplies its name. */
 export async function collegeForEmail(email, allowed, name) {
   const domain = email.split('@')[1];
   const own = collegeDomain(domain, allowed);
@@ -53,7 +69,7 @@ export async function collegeForEmail(email, allowed, name) {
   const existing = await findCollegeByDomain(domain);
   if (existing) return existing;
   try {
-    return await createCollege({ name, emailDomains: [own] });
+    return (await ensureOfficialCollege(domain)) ?? (await createCollege({ name, emailDomains: [own] }));
   } catch (error) {
     // Two people from the same new college registered at the same moment.
     const created = await findCollegeByDomain(domain);

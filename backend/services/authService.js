@@ -3,7 +3,7 @@ import { College, User } from '../models/index.js';
 import { ROLES } from '../config/constants.js';
 import { env } from '../config/env.js';
 import { badRequest, conflict, forbidden, unauthorized } from '../utils/AppError.js';
-import { collegeDomain, collegeForEmail } from './collegeService.js';
+import { collegeDomain, collegeForEmail, registrationDomains } from './collegeService.js';
 import { getAllowedEmailDomains } from './settingsService.js';
 
 const ROUNDS = env.isTest ? 4 : 12;
@@ -30,13 +30,14 @@ export async function publicUser(user) {
 export async function register({ name, email, password, collegeName, department, graduationYear }) {
   const domains = await getAllowedEmailDomains();
   if (!domains.length) throw forbidden('Registration is closed. Contact the placement cell.');
-  if (!collegeDomain(email.split('@')[1], domains)) {
+  const accepted = registrationDomains(domains);
+  if (!collegeDomain(email.split('@')[1], accepted)) {
     throw badRequest(`Use your college email address, ending in ${domains.join(', ')}`, [
       { field: 'email', message: 'This is not a recognised college address' },
     ]);
   }
   if (await User.exists({ email })) throw conflict('An account with this email already exists');
-  const college = await collegeForEmail(email, domains, collegeName);
+  const college = await collegeForEmail(email, accepted, collegeName);
   // The role is always student here, whatever the client sends.
   return User.create({
     name, email, department, graduationYear,

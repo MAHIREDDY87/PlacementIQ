@@ -4,7 +4,7 @@
 import mongoose from 'mongoose';
 import { ROLES } from '../config/constants.js';
 import { College, User } from '../models/index.js';
-import { collegeForEmail, findCollegeByDomain } from '../services/collegeService.js';
+import { collegeForEmail, ensureOfficialCollege, findCollegeByDomain } from '../services/collegeService.js';
 import { getAllowedEmailDomains } from '../services/settingsService.js';
 import { importOfficialReports } from './importOfficial.js';
 import { runScript } from './runScript.js';
@@ -24,11 +24,11 @@ export async function migrateColleges(domain) {
   }
 
   const colleges = await College.find({ isDemo: false }).lean();
-  const target = domain ? await findCollegeByDomain(domain) : colleges.length === 1 ? colleges[0] : null;
+  const target = domain ? (await findCollegeByDomain(domain)) ?? (await ensureOfficialCollege(domain)) : colleges.length === 1 ? colleges[0] : null;
   const owned = Object.values(mongoose.models).filter((m) => m.schema.path('collegeId') && m !== User);
   const left = await Promise.all([...owned, User].map((m) => m.collection.countDocuments(NO_COLLEGE)));
   if (!left.some(Boolean)) return { moved: 0 };
-  if (!target) throw new Error(`Name the college the older records belong to: npm run migrate:colleges -- ${colleges[0]?.emailDomains[0]}`);
+  if (!target) throw new Error(`Name the college the older records belong to: npm run migrate:colleges -- ${colleges[0]?.emailDomains[0] ?? 'yourcollege.ac.in'}`);
 
   let moved = 0;
   for (const model of owned) {

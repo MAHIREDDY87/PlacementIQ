@@ -60,7 +60,7 @@ Fill in `backend/.env`:
 | `JWT_SECRET` | At least 32 random characters. The example file has a command that makes one |
 | `SESSION_HOURS` | How long a sign-in lasts (default 12) |
 | `CLIENT_ORIGIN` | Frontend addresses allowed to call the API, separated by commas |
-| `ALLOWED_EMAIL_DOMAINS` | Email endings that may register. `ac.in` allows every college under it; `college.ac.in` allows only that college. Registration is closed if empty |
+| `ALLOWED_EMAIL_DOMAINS` | Email endings that may register. `ac.in` allows every college under it; `college.ac.in` allows only that college. With a shared ending such as `ac.in`, colleges that have official results may register too, whatever their address ends in. Registration is closed if empty |
 | `TRUST_PROXY` | Number of proxies in front of the API: 0 locally, see [Deployment](#deployment) |
 | `ADMIN_NAME`, `ADMIN_EMAIL`, `ADMIN_PASSWORD` | Used only to create the first admin (password: 12+ characters) |
 | `DEMO_STUDENT_PASSWORD` | Used only by the seed, for one demo student login |
@@ -69,7 +69,7 @@ Then use three terminals:
 
 ```bash
 cd backend  && npm run db:local   # local database; skip this with Atlas
-cd backend  && npm run create-admin   # once: official reports and your admin account
+cd backend  && npm run create-admin   # once: your admin account
 cd backend  && npm run dev        # API on http://localhost:5000
 cd frontend && npm run dev        # app on http://localhost:5173
 ```
@@ -79,8 +79,9 @@ cd frontend && npm run dev        # app on http://localhost:5173
 | Command | Where | What it does |
 | --- | --- | --- |
 | `npm run dev` / `npm start` | backend | Run the API, with or without restart on change |
-| `npm run create-admin` | backend | Load the official reports if there is no college yet, and create the first platform admin. Never changes an existing account |
-| `npm run import-official` | backend | Load or refresh the reports in `data/official` |
+| `npm run create-admin` | backend | Create the first platform admin, on the college their address belongs to. Never changes an existing account |
+| `npm run import-official` | backend | Refresh the official reports of your colleges after `data/official` changes |
+| `npm run read-nirf-form` | backend | Add another college to `data/official` from its NIRF form, see [Official results](#official-results) |
 | `npm run migrate:colleges` | backend | Once, for a database from before colleges were separated. Back it up first |
 | `npm run seed` | backend | Add or refresh a fictional demo college |
 | `npm run seed -- --clear` | backend | Remove the demo college and nothing else |
@@ -96,18 +97,36 @@ The demo student is `student@demo.placementiq.example`. Passwords come from your
 ## Colleges
 
 - An account belongs to the college of its email domain: `iitism.ac.in` and `cse.iitism.ac.in` are the same college.
-- When the first person from a new college registers, the college is created with the name they typed and the standard job roles. A platform admin can correct the name.
+- When the first person from a new college registers, the college is created with the standard job roles. If it has official results, its official name and reports are added at once; otherwise it gets the name they typed, which a platform admin can correct.
 - Everybody sees only their own college. `backend/config/tenant.js` adds the college to every database read and write, and code that runs without a college fails.
 - To give a college its own placement admin, a platform admin opens that college and changes an account's role to admin. That admin cannot reach other colleges.
-- A new college starts empty. Its figures appear when its placement cell, or a report file, supplies them.
+- Companies, drives and offers start empty. They appear when the college's placement cell supplies them.
 
 ## Official results
 
-`backend/data/official/iitism.json` holds the figures IIT (ISM) Dhanbad's Career Development Centre published for 2020-21 to 2025-26. Every report links to its source, [the institute's placement statistics page](https://www.iitism.ac.in/placement-list). Department, programme and sector rows add up to the totals printed in each report.
+Students see the figures their own college published, on the Official Results page and the dashboard. 163 colleges are included, from two kinds of source:
 
-These are totals, not student records, so they are shown on their own page and never mixed into the figures below. The percentage is of students who *actively participated*, which the institute defines as taking part in more than 20% of job opportunities. Programme and sector names were made consistent across years. The 2021-22 report gives two different participant counts, and the page says so.
+| File in `backend/data/official` | Colleges | Source | What it has |
+| --- | --- | --- | --- |
+| `iitism.json` | IIT (ISM) Dhanbad, 2020-21 to 2025-26 | The Career Development Centre's [yearly reports](https://www.iitism.ac.in/placement-list) | Programmes, departments, sectors, packages, offers |
+| `nirf.json` | 162 others, three to five years each | The form each college files for the government's NIRF ranking, from the college's own website | By programme: graduated, placed, median salary, higher studies |
 
-To add another year or college, add to that file or create another one in the same shape, then run `npm run import-official`.
+Every report links to its source. These are totals, not student records, so they are never mixed into the figures below.
+
+**The two percentages are not comparable.** IIT (ISM) counts students who *actively participated* (more than 20% of job opportunities). The NIRF form counts everyone who graduated on time, including those who chose higher studies. The page states which one it shows.
+
+How the NIRF figures were checked: a table is used only if all three years were read, the years fit the course length, and placed plus higher studies is not more than graduated. A salary is used only if its figure matches the amount written in words; otherwise it is left out and the page says so. Colleges report these figures themselves.
+
+Some colleges are missing because their form could not be found, was a scan, or their site refuses automated downloads. Groups that share one email domain between several colleges are left out, because one campus's figures would be wrong for the others.
+
+To add a college, download the "Engineering" or "Overall" NIRF form from its website and run this in `backend`:
+
+```bash
+npm run read-nirf-form -- form.pdf college.ac.in https://college.ac.in/nirf/form.pdf "College name"
+npm run import-official
+```
+
+It needs `pdftotext`, which comes with Git for Windows. Compare the figures it prints with the form. A placement cell's own report can go in a new file shaped like `iitism.json`, and replaces the NIRF entry.
 
 ## Import a company sheet
 
@@ -175,7 +194,7 @@ Every collection except `users`, `colleges` and `settings` is separated by `coll
 | Collection | Notes | Unique index |
 | --- | --- | --- |
 | `colleges` | Name and email domains | `emailDomains` |
-| `officialreports` | Published yearly totals and their source | `collegeId + placementYear` |
+| `officialreports` | Published yearly totals, their kind and source | `collegeId + placementYear` |
 | `users` | Password hash is never selected by default | `email` |
 | `companies` | One drive in one season | `collegeId + normalizedName + placementYear` |
 | `roles` | Category, aliases, skills | `collegeId + normalizedName` (aliases are checked in the service) |

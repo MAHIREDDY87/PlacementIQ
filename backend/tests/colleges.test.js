@@ -1,9 +1,12 @@
+import { readFileSync } from 'node:fs';
 import request from 'supertest';
 import { beforeEach, describe, expect, it } from 'vitest';
-import { College, Company, Role, User } from '../models/index.js';
+import { College, Company, OfficialReport, Role, User } from '../models/index.js';
 import { importOfficialReports } from '../scripts/importOfficial.js';
 import { migrateColleges } from '../scripts/migrateColleges.js';
-import { collegeDomain } from '../services/collegeService.js';
+import { collegeDomain, createCollege } from '../services/collegeService.js';
+import { isSharedEnding } from '../utils/domains.js';
+import { ensureAdmin } from '../scripts/adminAccount.js';
 import {
   PASSWORD, addCompany, addOffer, addResult, addRole, addSeason, addStudent, app, getJson, inCollege, link, makeUser, publish, signIn, useApp,
 } from './helpers.js';
@@ -152,10 +155,9 @@ describe('separation between colleges', () => {
 
 describe('official reports', () => {
   it('loads the published IIT (ISM) figures for its own students only, and can run again', async () => {
-    await importOfficialReports();
-    await importOfficialReports();
     await allow('ac.in');
     const { agent, user } = await join('test@iitism.ac.in', { collegeName: 'ism' });
+    await importOfficialReports();
     expect(user.college.name).toBe('Indian Institute of Technology (Indian School of Mines) Dhanbad');
     const { items } = await getJson(agent, '/api/official-reports');
     expect(items.map((r) => r.placementYear)).toEqual(['2025-26', '2024-25', '2023-24', '2022-23', '2021-22', '2020-21']);
@@ -173,9 +175,57 @@ describe('official reports', () => {
 
   it('names a college that a student had already started', async () => {
     await allow('ac.in');
-    const { agent } = await join('test@iitism.ac.in', { collegeName: 'ism' });
+    const { agent, user } = await join('test@iitism.ac.in');
+    await inCollege(() => OfficialReport.deleteMany({}), user.college.id);
+    await College.updateOne({ _id: user.college.id }, { name: 'ism' });
     await importOfficialReports();
     expect((await getJson(agent, '/api/auth/me')).user.college.name).toMatch(/Dhanbad$/);
+    expect((await getJson(agent, '/api/official-reports')).items).toHaveLength(6);
+  });
+
+  it('gives each student the reports of the college their address belongs to', async () => {
+    await allow('ac.in');
+    const [delhi, trichy, unknown] = await Promise.all([join('a@cse.iitd.ac.in'), join('b@nitt.edu'), join('c@iitx.ac.in')]);
+    expect(delhi.user.college.name).toBe('Indian Institute of Technology Delhi');
+    const [latest] = (await getJson(delhi.agent, '/api/official-reports')).items;
+    expect(latest).toMatchObject({ kind: 'nirf', placementYear: '2024-25', scope: 'Engineering programmes', highlights: { averageCtc: null } });
+    expect(latest.sourceUrl).toContain('iitd.ac.in');
+    expect(latest.programmes[0]).toMatchObject({ name: 'Undergraduate, 4 years', placed: 818, graduated: 986, higherStudies: 73, medianCtc: 20, percentage: 82.96 });
+    // nitt.edu is not under ac.in, but the college has official reports, so its students may join.
+    expect((await getJson(trichy.agent, '/api/official-reports')).items[0].sourceUrl).toContain('nitt.edu');
+    expect((await getJson(unknown.agent, '/api/official-reports')).items).toEqual([]);
+  });
+
+  it('keeps registration limited when an admin allows one college only', async () => {
+    await allow('college.edu');
+    await request(app).post('/api/auth/register').send({ ...registration, email: 'b@nitt.edu' }).expect(400);
+  });
+
+  it('starts the first platform admin on their own college, with its reports', async () => {
+    await User.deleteMany({});
+    process.env.ADMIN_EMAIL = 'cell@nitk.ac.in';
+    process.env.ADMIN_PASSWORD = 'A-long-password-1';
+    expect((await ensureAdmin()).college.name).toBe('National Institute of Technology Karnataka, Surathkal');
+  });
+
+  it('has consistent figures and its own web address for every college in the data', () => {
+    const { colleges } = JSON.parse(readFileSync(new URL('../data/official/nirf.json', import.meta.url), 'utf8'));
+    expect(colleges.length).toBeGreaterThan(150);
+    const domains = colleges.flatMap((c) => c.emailDomains);
+    expect(new Set(domains).size).toBe(domains.length);
+    for (const { name, emailDomains, reports } of colleges) {
+      expect(emailDomains.some((d) => isSharedEnding(d)), name).toBe(false);
+      expect(new Set(reports.map((r) => r.placementYear)).size, name).toBe(reports.length);
+      for (const { totals, programmes, sourceUrl, placementYear } of reports) {
+        const label = `${name} ${placementYear}`;
+        expect(sourceUrl, label).toMatch(/^https?:/);
+        for (const key of ['placed', 'graduated', 'higherStudies']) expect(programmes.reduce((n, p) => n + p[key], 0), label).toBe(totals[key]);
+        for (const p of [...programmes, totals]) {
+          expect(p.placed + p.higherStudies, label).toBeLessThanOrEqual(p.graduated);
+          expect(p.percentage, label).toBeCloseTo((p.placed / p.graduated) * 100, 1);
+        }
+      }
+    }
   });
 });
 
@@ -220,6 +270,7 @@ describe('moving an older database', () => {
     await College.collection.deleteMany({});
 
     await allowDirect('edu');
+    await createCollege({ name: 'Other College', emailDomains: ['other.edu'] });
     await expect(migrateColleges()).rejects.toThrow(/Name the college/);
     await migrateColleges('college.edu');
     expect(await migrateColleges('college.edu')).toEqual({ moved: 0 });
