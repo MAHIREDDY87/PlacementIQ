@@ -6,7 +6,7 @@ import { ExportButton, PageHeader, Panel } from '../components/common/Page.jsx';
 import { EmptyState, Loadable, Skeleton } from '../components/common/States.jsx';
 import { useSeason } from '../context/SeasonContext.jsx';
 import { useApi } from '../hooks/useApi.js';
-import { lpa, number, percent, shortDepartment } from '../utils/format.js';
+import { isActiveDepartment, lpa, number, percent, shortDepartment } from '../utils/format.js';
 
 const columns = [
   { key: 'department', header: 'Department', className: 'min-w-56 font-semibold', cell: (d) => d.department },
@@ -28,7 +28,10 @@ export default function Departments() {
         <ExportButton type="departments" params={{ placementYear }} />
       </PageHeader>
       <Loadable query={query} skeleton={<div className="space-y-5"><Skeleton className="h-72" /><Skeleton className="h-72" /></div>}>
-        {({ items }) => <DepartmentView items={items} />}
+        {({ items }) => {
+          const active = items.filter(isActiveDepartment);
+          return active.length ? <DepartmentView items={active} /> : <div className="panel"><EmptyState title="No department data yet">Departments appear here once eligible students or verified offers are recorded.</EmptyState></div>;
+        }}
       </Loadable>
     </>
   );

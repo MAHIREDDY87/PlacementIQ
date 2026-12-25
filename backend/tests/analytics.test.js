@@ -152,6 +152,16 @@ describe('placement analytics', () => {
     expect((await ctx.student.get('/api/exports/overall?placementYear=2025-26')).text).toContain('Placement percentage,Unavailable');
   });
 
+  it('treats a department with no count and no placements as not taking part', async () => {
+    const { items: seasons } = await getJson(admin, '/api/seasons');
+    const season = seasons.find((s) => s.name === '2025-26');
+    await admin.put(`/api/seasons/${season._id}`).send({ eligibleStudents: [{ department: CSE, count: 4 }, { department: ECE, count: 6 }] }).expect(200);
+    expect(await overall()).toMatchObject({ eligibleStudents: 10, placementPercentage: 20 });
+    expect(await overall('')).toMatchObject({ eligibleStudents: 10, placementPercentage: 20 });
+    const { text } = await ctx.student.get('/api/exports/departments?placementYear=2025-26').expect(200);
+    expect(text.trim().split('\r\n')).toHaveLength(3);
+  });
+
   it('does not mix seasons', async () => {
     const old = await addCompany(admin, 'A', { placementYear: '2024-25' });
     await link(admin, old, sde);

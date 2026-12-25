@@ -54,7 +54,7 @@ Fill in `backend/.env`:
 | `JWT_SECRET` | At least 32 random characters. The example file has a command that makes one |
 | `SESSION_HOURS` | How long a sign-in lasts (default 12) |
 | `CLIENT_ORIGIN` | Frontend addresses allowed to call the API, separated by commas |
-| `ALLOWED_EMAIL_DOMAINS` | Domains that may register. Registration is closed if there are none |
+| `ALLOWED_EMAIL_DOMAINS` | Email endings that may register. `ac.in` allows every college under it; `college.ac.in` allows only that college. Registration is closed if empty |
 | `TRUST_PROXY` | Number of proxies in front of the API: 0 locally, see [Deployment](#deployment) |
 | `ADMIN_NAME`, `ADMIN_EMAIL`, `ADMIN_PASSWORD` | Used only to create the first admin (password: 12+ characters) |
 | `DEMO_STUDENT_PASSWORD` | Used only by the seed, for one demo student login |
@@ -97,7 +97,7 @@ These rules live in `backend/services/analyticsService.js` and `backend/config/c
 | All seasons | A company counts once as a unique company, and once per season under "company seasons" |
 | Total offers | Every verified offer that was not withdrawn |
 | Students placed | Distinct students with at least one verified offer that was not withdrawn |
-| Placement percentage | Students placed ÷ eligible students. Not available unless every department has an eligible count for the season |
+| Placement percentage | Students placed ÷ eligible students. Not available until eligible counts are recorded, including one for every department with a placed student. A department with no count and no placements is treated as not taking part |
 | Average and median package | Over the same offers. The Placement Results page also shows them over each student's best offer |
 | Highest package | The highest verified offer or published company result |
 | Company-reported totals | Sums of published results. Shown separately, because a student selected twice is in them twice |
@@ -206,10 +206,11 @@ Set the `ADMIN_*` variables, run `npm run create-admin` once in the Render shell
 
 Vercel forwards `/api` to the backend so that the browser sees one site. Keep it this way: calling the backend's address directly would make the session cookie third-party, and many browsers block those.
 
-**4. First steps in the app.** Sign in as the admin, add the season with eligible students for every department, check the job roles, then add companies.
+**4. First steps in the app.** Sign in as the admin, add the season with the eligible students of every department that takes part, check the job roles, then add companies.
 
 ## Known limits
 
+- The default email endings let students of any college register and see this college's figures. To limit it to one college, set its exact domain under Admin Panel, Accounts.
 - Registration checks the email domain but does not send a confirmation email, so it does not prove who owns the address. Add email verification before relying on accounts as identity.
 - There is no self-service "forgot password". An admin sets a new one under Admin Panel, Accounts.
 - Department averages can point to one person when a department has very few offers.

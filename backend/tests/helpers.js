@@ -10,7 +10,8 @@ import { hashPassword } from '../services/authService.js';
 
 export const app = createApp();
 export const PASSWORD = 'Passw0rd-test';
-export const [CSE, ECE] = DEPARTMENTS;
+export const CSE = 'Computer Science and Engineering';
+export const ECE = 'Electronics and Communication Engineering';
 
 /** Connects to a private database and signs in an admin and a student before each test. */
 export function useApp() {

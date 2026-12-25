@@ -40,6 +40,6 @@ export const listAuditQuery = listQuery(['timestamp'], '-timestamp', {
 
 export const settingsBody = z.object({
   allowedEmailDomains: z
-    .array(z.string().trim().toLowerCase().regex(/^([a-z\d-]+\.)+[a-z]{2,}$/, 'Enter domains like college.edu'))
+    .array(z.string().trim().toLowerCase().regex(/^([a-z\d-]+\.)*[a-z]{2,}$/, 'Enter endings like ac.in or college.edu'))
     .max(20),
 });

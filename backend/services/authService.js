@@ -21,12 +21,15 @@ export const publicUser = (user) => ({
   createdAt: user.createdAt,
 });
 
+/** "ac.in" allows every address below it, such as iitx.ac.in. "college.edu" allows that college only. */
+const domainAllowed = (domain, allowed) => allowed.some((entry) => domain === entry || domain.endsWith(`.${entry}`));
+
 export async function register({ name, email, password, department, graduationYear }) {
   const domains = await getAllowedEmailDomains();
   if (!domains.length) throw forbidden('Registration is closed. Contact the placement cell.');
-  if (!domains.includes(email.split('@')[1])) {
-    throw badRequest(`Use your college email address (${domains.join(', ')})`, [
-      { field: 'email', message: 'This email domain is not allowed' },
+  if (!domainAllowed(email.split('@')[1], domains)) {
+    throw badRequest(`Use your college email address, ending in ${domains.join(', ')}`, [
+      { field: 'email', message: 'This is not a recognised college address' },
     ]);
   }
   if (await User.exists({ email })) throw conflict('An account with this email already exists');

@@ -26,7 +26,7 @@ function DomainForm({ domains, onSaved }) {
     setError('');
     try {
       await api.put('/admin/settings', { allowedEmailDomains: text.split(',').map((d) => d.trim().replace(/^@/, '')).filter(Boolean) });
-      toast.success('Email domains saved');
+      toast.success('Email endings saved');
       onSaved();
     } catch (err) {
       setError(errorMessage(err));
@@ -36,8 +36,8 @@ function DomainForm({ domains, onSaved }) {
   };
   return (
     <form onSubmit={save} noValidate className="flex flex-wrap items-start gap-3">
-      <Input label="Allowed domains" wrapperClass="min-w-64 flex-1 max-w-lg" value={text} onChange={(e) => setText(e.target.value)} error={error} hint="Separate with commas. Leave empty to close registration." />
-      <Button type="submit" variant="secondary" loading={busy} className="mt-6.5">Save domains</Button>
+      <Input label="Allowed email endings" wrapperClass="min-w-64 flex-1 max-w-lg" value={text} onChange={(e) => setText(e.target.value)} error={error} hint="For example, ac.in allows every college under it, and yourcollege.ac.in allows only yours. Separate with commas. Leave empty to close registration." />
+      <Button type="submit" variant="secondary" loading={busy} className="mt-6.5">Save endings</Button>
     </form>
   );
 }
@@ -71,7 +71,7 @@ export default function AdminUsers() {
         </FilterBar>
         <DataTable caption="Accounts" columns={columns} rows={data?.items} loading={loading} error={error} onRetry={reload} sort={filters.sort} onSort={(sort) => setFilters({ sort })} empty={<EmptyState title="No accounts match" />} footer={<Pagination pagination={data?.pagination} noun="account" onPage={(page) => setFilters({ page })} />} />
       </div>
-      <Panel title="Student registration" description="Only addresses at these domains can create an account.">
+      <Panel title="Student registration" description="Only addresses with these endings can create an account.">
         <Loadable query={settings} skeleton={<Skeleton className="h-16" />}>{(s) => <DomainForm domains={s.allowedEmailDomains} onSaved={settings.reload} />}</Loadable>
       </Panel>
       {dialog?.type === 'form' && <UserForm user={dialog.user} onClose={() => setDialog(null)} onSaved={reload} />}

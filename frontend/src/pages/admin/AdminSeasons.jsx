@@ -18,7 +18,7 @@ export default function AdminSeasons() {
     { key: 'dates', header: 'Dates', cell: (s) => `${date(s.startDate)} to ${date(s.endDate)}` },
     {
       key: 'eligible', header: 'Eligible students', align: 'right',
-      cell: (s) => (meta && s.eligibleStudents.length === meta.departments.length ? number(s.eligibleStudents.reduce((n, e) => n + e.count, 0)) : <span className="text-warn">{s.eligibleStudents.length ? 'Incomplete' : 'Not recorded'}</span>),
+      cell: (s) => (s.eligibleStudents.length ? number(s.eligibleStudents.reduce((n, e) => n + e.count, 0)) : <span className="text-warn">Not recorded</span>),
     },
     {
       key: 'actions', header: <span className="sr-only">Actions</span>, className: 'whitespace-nowrap text-right',

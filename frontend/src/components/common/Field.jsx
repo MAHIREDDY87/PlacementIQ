@@ -102,7 +102,7 @@ export function CheckboxGroup({ label, hint, options, value, onChange }) {
   return (
     <fieldset>
       <legend className="mb-1.5 text-sm font-semibold">{label}</legend>
-      <div className="flex flex-wrap gap-x-5 gap-y-2">
+      <div className="grid max-h-56 gap-x-5 gap-y-2 overflow-y-auto rounded-lg border border-line p-3 sm:grid-cols-2">
         {options.map((o) => (
           <label key={o.value} className="flex items-center gap-2 text-sm">
             <input

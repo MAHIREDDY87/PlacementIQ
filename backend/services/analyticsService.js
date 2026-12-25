@@ -29,29 +29,35 @@ const distinctCount = (values) => new Set(values.map(String)).size;
 // Eligible students
 
 /**
- * Returns { byDepartment: Map, total }. A total exists only when every department has a recorded
- * count in every season involved: a partial sum would inflate the placement percentage.
+ * Returns { byDepartment: Map, total, missing }. A department without a count is treated as not
+ * taking part, unless one of its students was placed. Then the count is missing, and no total is
+ * given, because a partial sum would inflate the placement percentage.
  */
-function eligibleFrom(seasons) {
-  const byDepartment = new Map(
-    DEPARTMENTS.map((department) => {
-      const counts = seasons.map((s) => s.eligibleStudents.find((e) => e.department === department)?.count);
-      const complete = counts.length > 0 && counts.every((c) => c !== undefined);
-      return [department, complete ? counts.reduce((a, b) => a + b, 0) : null];
-    }),
-  );
-  const counts = [...byDepartment.values()];
-  return { byDepartment, total: counts.includes(null) ? null : counts.reduce((a, b) => a + b, 0) };
-}
-
-/** For all-time figures, only seasons that have offers or eligible counts are relevant. */
 async function loadEligible(placementYear) {
-  if (placementYear) return eligibleFrom(await PlacementSeason.find({ name: placementYear }).lean());
-  const [seasons, seasonsWithOffers] = await Promise.all([
-    PlacementSeason.find().lean(),
-    StudentOffer.distinct('placementYear', verifiedOffers()),
+  const [seasons, placed] = await Promise.all([
+    PlacementSeason.find(placementYear ? { name: placementYear } : {}).lean(),
+    StudentOffer.aggregate([
+      { $match: verifiedOffers(placementYear) },
+      { $lookup: { from: 'users', localField: 'studentId', foreignField: '_id', as: 'student' } },
+      { $group: { _id: { season: '$placementYear', department: { $ifNull: [{ $first: '$student.department' }, 'Other'] } } } },
+    ]),
   ]);
-  return eligibleFrom(seasons.filter((s) => s.eligibleStudents.length || seasonsWithOffers.includes(s.name)));
+  const counts = new Map();
+  const missing = new Set();
+  let unrecordedSeason = false;
+  seasons.forEach((season) => {
+    const recorded = new Map(season.eligibleStudents.map((e) => [e.department, e.count]));
+    const withPlacements = placed.filter((p) => p._id.season === season.name).map((p) => p._id.department);
+    recorded.forEach((count, department) => counts.set(department, (counts.get(department) ?? 0) + count));
+    withPlacements.filter((d) => !recorded.has(d)).forEach((d) => missing.add(d));
+    // Across all seasons, one that has neither counts nor placements is not relevant yet.
+    if (!recorded.size && (placementYear || withPlacements.length)) unrecordedSeason = true;
+  });
+  const complete = counts.size > 0 && !missing.size && !unrecordedSeason;
+  return {
+    byDepartment: new Map(DEPARTMENTS.map((d) => [d, missing.has(d) ? null : (counts.get(d) ?? null)])),
+    total: complete ? [...counts.values()].reduce((a, b) => a + b, 0) : null,
+  };
 }
 
 // Offers
@@ -75,7 +81,7 @@ function summarizeOffers(verified, eligible) {
   const placementPercentage = percentage(placedStudentSeasons, eligible);
 
   let placementNote = null;
-  if (eligible === null) placementNote = 'Eligible student counts are not recorded for every department';
+  if (eligible === null) placementNote = 'Eligible student counts have not been fully recorded';
   else if (placementPercentage === null) placementNote = 'Recorded eligible student counts are lower than the number placed';
 
   return {
@@ -301,6 +307,9 @@ export async function monthlyVisits(placementYear) {
 }
 
 // Departments
+
+/** Departments that take part: they have an eligible count or a verified offer. */
+export const isActiveDepartment = (d) => d.eligibleStudents !== null || d.totalOffers > 0;
 
 export async function departmentAnalytics(placementYear) {
   const [offers, eligible, associations] = await Promise.all([

@@ -2,7 +2,7 @@ import { StudentOffer } from '../models/index.js';
 import { ROLES } from '../config/constants.js';
 import { forbidden } from '../utils/AppError.js';
 import { toCsv } from '../utils/csv.js';
-import { companyResults, departmentAnalytics, overallPlacement, placementYears, roleAnalytics } from './analyticsService.js';
+import { companyResults, departmentAnalytics, isActiveDepartment, overallPlacement, placementYears, roleAnalytics } from './analyticsService.js';
 import { listCompanies } from './companyService.js';
 
 const col = (header, value) => ({ header, value: typeof value === 'string' ? (row) => row[value] : value });
@@ -89,7 +89,7 @@ const exporters = {
         col('Total offers', 'totalOffers'), col('Average package (LPA)', orUnavailable('averagePackage')),
         col('Highest package (LPA)', orUnavailable('highestPackage')), col('Companies with eligible roles', 'companiesEligible'),
       ],
-      await departmentAnalytics(placementYear),
+      (await departmentAnalytics(placementYear)).filter(isActiveDepartment),
     );
   },
   async history() {

@@ -53,7 +53,7 @@ export function SeasonForm({ season, onClose, onSaved }) {
         <label className="flex items-center gap-2.5"><input type="checkbox" className="size-4 accent-brand" {...register('isActive')} />This is the current season</label>
         <fieldset>
           <legend className="font-semibold">Eligible students</legend>
-          <p className="mb-3 text-sm text-ink-2">Placement percentage is students placed divided by these counts. Enter 0 if a department has none. If any is left empty, the overall percentage is shown as not available.</p>
+          <p className="mb-3 text-sm text-ink-2">Placement percentage is students placed divided by these counts. Fill in every department that has eligible students and leave the rest empty. Leaving out a department with eligible students makes the percentage too high.</p>
           <div className="grid gap-4 sm:grid-cols-3">
             {departments.map((d, i) => <NumberInput key={d} label={shortDepartment(d)} step="1" error={errors.counts?.[i]} {...register(`counts.${i}`)} />)}
           </div>

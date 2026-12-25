@@ -17,10 +17,8 @@ export const plural = (n, one, many = `${one}s`) => `${number(n)} ${n === 1 ? on
 const SHORT_DEPARTMENTS = {
   'Computer Science and Engineering': 'Computer Science',
   'Electronics and Communication Engineering': 'Electronics',
-  'Electrical Engineering': 'Electrical',
-  'Mechanical Engineering': 'Mechanical',
-  'Civil Engineering': 'Civil',
-  'Mining Engineering': 'Mining',
 };
-export const shortDepartment = (d) => SHORT_DEPARTMENTS[d] ?? d;
+export const shortDepartment = (d) => SHORT_DEPARTMENTS[d] ?? d?.replace(/ Engineering$/, '');
+/** Departments with an eligible count or a verified offer. The rest have nothing to show. */
+export const isActiveDepartment = (d) => d.eligibleStudents !== null || d.totalOffers > 0;
 export const branches = (list) => (list?.length ? list.map(shortDepartment).join(', ') : 'All departments');

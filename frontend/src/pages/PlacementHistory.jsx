@@ -5,7 +5,7 @@ import { FilterSelect } from '../components/common/Field.jsx';
 import { ExportButton, PageHeader, Panel } from '../components/common/Page.jsx';
 import { EmptyState, Loadable, Skeleton } from '../components/common/States.jsx';
 import { useApi } from '../hooks/useApi.js';
-import { lpa, number, percent, shortDepartment } from '../utils/format.js';
+import { isActiveDepartment, lpa, number, percent, shortDepartment } from '../utils/format.js';
 import { HISTORY_ROWS, SEASON_METRICS } from '../utils/metrics.js';
 
 const DEPARTMENT_METRICS = {
@@ -66,6 +66,7 @@ export default function PlacementHistory() {
 
 function HistoryView({ seasons }) {
   const [metric, setMetric] = useState('placementPercentage');
+  const departments = seasons[0].departments.map((d) => d.department).filter((name) => seasons.some((s) => isActiveDepartment(s.departments.find((d) => d.department === name))));
   const roles = [...new Set(seasons.flatMap((s) => s.roles.map((r) => r.role)))]
     .map((role) => ({ label: role, values: seasons.map((s) => s.roles.find((r) => r.role === role)?.uniqueCompanies ?? 0), render: (v) => v }))
     .sort((a, b) => b.values.at(-1) - a.values.at(-1) || a.label.localeCompare(b.label));
@@ -78,7 +79,7 @@ function HistoryView({ seasons }) {
         <SeasonTable caption="Season comparison" first="Measure" seasons={seasons} rows={HISTORY_ROWS.map((m) => ({ label: m.label, points: m.points, values: seasons.map((s) => s[m.key]), render: (v) => (m.format ?? number)(v) }))} />
       </Panel>
       <Panel title="Departments" actions={<FilterSelect label="Measure" value={metric} onChange={setMetric} options={Object.entries(DEPARTMENT_METRICS).map(([value, m]) => ({ value, label: m.label }))} />}>
-        <SeasonTable caption="Department comparison" first="Department" seasons={seasons} rows={seasons[0].departments.map((d, i) => ({ label: shortDepartment(d.department), points: metric === 'placementPercentage', values: seasons.map((s) => s.departments[i][metric]), render: DEPARTMENT_METRICS[metric].format }))} />
+        <SeasonTable caption="Department comparison" first="Department" seasons={seasons} rows={departments.map((name) => ({ label: shortDepartment(name), points: metric === 'placementPercentage', values: seasons.map((s) => s.departments.find((d) => d.department === name)[metric]), render: DEPARTMENT_METRICS[metric].format }))} />
       </Panel>
       <Panel title="Roles becoming more or less common" description="Unique companies offering each role">
         <SeasonTable caption="Role comparison" first="Role" seasons={seasons} rows={roles} />

@@ -55,6 +55,17 @@ describe('registration', () => {
     await attempt({ email: 'STUDENT@college.edu' }).expect(409);
   });
 
+  it('accepts every college under a shared ending, but not lookalikes', async () => {
+    await ctx.admin.put('/api/admin/settings').send({ allowedEmailDomains: ['ac.in', 'edu'] }).expect(200);
+    const attempt = (email) => request(app).post('/api/auth/register').send({ ...registration, email });
+    await attempt('a@iitx.ac.in').expect(201);
+    await attempt('b@cse.nitx.ac.in').expect(201);
+    await attempt('c@college.edu').expect(201);
+    await attempt('d@fakeac.in').expect(400);
+    await attempt('e@ac.in.evil.com').expect(400);
+    await attempt('f@gmail.com').expect(400);
+  });
+
   it('follows the domains saved by an admin', async () => {
     await ctx.admin.put('/api/admin/settings').send({ allowedEmailDomains: ['iit.example'] }).expect(200);
     await request(app).post('/api/auth/register').send(registration).expect(400);
