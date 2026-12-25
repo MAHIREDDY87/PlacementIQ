@@ -1,3 +1,4 @@
+import { importCompanies } from '../services/companyImportService.js';
 import * as companyService from '../services/companyService.js';
 import { isAdmin } from '../middleware/auth.js';
 
@@ -7,6 +8,7 @@ export const get = async (req, res) =>
   res.json(await companyService.getCompany(req.valid.params.id, { admin: isAdmin(req) }));
 export const create = async (req, res) =>
   res.status(201).json(await companyService.createCompany(req.valid.body, req.user));
+export const importSheet = async (req, res) => res.json(await importCompanies(req.valid.body, req.user));
 export const update = async (req, res) =>
   res.json(await companyService.updateCompany(req.valid.params.id, req.valid.body, req.user));
 export async function remove(req, res) {

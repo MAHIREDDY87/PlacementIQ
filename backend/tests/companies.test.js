@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { AuditLog, Company, CompanyRole, PlacementResult } from '../models/index.js';
-import { ECE, addCompany, addOffer, addResult, addRole, addSeason, getJson, link, publish, useApp } from './helpers.js';
+import { ECE, addCompany, addOffer, addResult, addRole, addSeason, getJson, inCollege, link, publish, useApp } from './helpers.js';
 
 const ctx = useApp();
 let admin; let sde; let data;
@@ -27,8 +27,8 @@ describe('companies', () => {
       name: 'Amazon', companyType: 'Startup', visitDate: '2025-08-01', placementYear: '2025-26',
       roles: [{ roleId: sde._id, originalJobTitle: 'SDE' }, { roleId: 'b'.repeat(24), originalJobTitle: 'X' }],
     }).expect(404);
-    expect(await Company.countDocuments()).toBe(0);
-    expect(await CompanyRole.countDocuments()).toBe(0);
+    expect(await inCollege(() => Company.countDocuments())).toBe(0);
+    expect(await inCollege(() => CompanyRole.countDocuments())).toBe(0);
   });
 
   it('refuses duplicates within a season, ignoring case and punctuation, but allows other seasons', async () => {
@@ -80,7 +80,7 @@ describe('company roles', () => {
     const again = { companyId: a._id, roleId: sde._id };
     await admin.post('/api/company-roles').send({ ...again, originalJobTitle: 'software development  engineer' }).expect(409);
     await admin.post('/api/company-roles').send({ ...again, originalJobTitle: 'SDE, Payments' }).expect(201);
-    expect(await CompanyRole.countDocuments()).toBe(3);
+    expect(await inCollege(() => CompanyRole.countDocuments())).toBe(3);
   });
 
   it('keeps an association that results or offers depend on', async () => {
@@ -114,7 +114,7 @@ describe('recruitment status', () => {
     await move('Results Pending').expect(200);
     const list = await getJson(ctx.student, '/api/recruitment?recruitmentStatus=Results%20Pending');
     expect(list.items.map((c) => c.name)).toEqual(['A']);
-    const log = await AuditLog.findOne({ action: 'recruitment.update' }).sort({ timestamp: -1 }).lean();
+    const log = await inCollege(() => AuditLog.findOne({ action: 'recruitment.update' }).sort({ timestamp: -1 }).lean());
     expect(log.previousData.recruitmentStatus).toBe('Registration Open');
     expect(log.updatedData.recruitmentStatus).toBe('Results Pending');
   });
@@ -126,9 +126,9 @@ describe('deleting a company', () => {
     await link(admin, a, sde);
     await addResult(admin, a, [{ roleId: sde._id, selectedCount: 1 }]);
     await admin.delete(`/api/companies/${a._id}`).expect(204);
-    expect(await CompanyRole.countDocuments()).toBe(0);
-    expect(await PlacementResult.countDocuments()).toBe(0);
-    expect(await AuditLog.countDocuments({ action: 'company.delete' })).toBe(1);
+    expect(await inCollege(() => CompanyRole.countDocuments())).toBe(0);
+    expect(await inCollege(() => PlacementResult.countDocuments())).toBe(0);
+    expect(await inCollege(() => AuditLog.countDocuments({ action: 'company.delete' }))).toBe(1);
   });
 
   it('is refused when there are offers or published results', async () => {
@@ -141,6 +141,6 @@ describe('deleting a company', () => {
     await link(admin, b, sde);
     await publish(admin, await addResult(admin, b, [{ roleId: sde._id, selectedCount: 1 }]));
     await admin.delete(`/api/companies/${b._id}`).expect(409);
-    expect(await Company.countDocuments()).toBe(2);
+    expect(await inCollege(() => Company.countDocuments())).toBe(2);
   });
 });

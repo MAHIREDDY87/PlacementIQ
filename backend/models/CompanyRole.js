@@ -1,5 +1,6 @@
 import mongoose from 'mongoose';
 import { DEPARTMENTS } from '../config/constants.js';
+import { collegeOwned } from '../config/tenant.js';
 import { normalize } from '../utils/text.js';
 
 const companyRoleSchema = new mongoose.Schema(
@@ -30,5 +31,7 @@ companyRoleSchema.pre('validate', function setNormalized() {
 // one unique company), but never the same title twice for the same role.
 companyRoleSchema.index({ companyId: 1, roleId: 1, normalizedJobTitle: 1 }, { unique: true });
 companyRoleSchema.index({ roleId: 1 });
+
+companyRoleSchema.plugin(collegeOwned);
 
 export const CompanyRole = mongoose.model('CompanyRole', companyRoleSchema);

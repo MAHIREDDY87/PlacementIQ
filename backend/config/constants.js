@@ -75,7 +75,7 @@ export const HIRING_STATUSES = ['Registration Open', 'In Progress'];
 
 export const RESULT_STATUSES = ['Draft', 'Verified', 'Published'];
 
-export const OFFER_STATUSES = ['Selected', 'Offer Received', 'Accepted', 'Declined', 'Withdrawn'];
+export const OFFER_STATUSES = ['Selected', 'Offer Received', 'Accepted', 'Joined', 'Declined', 'Withdrawn'];
 export const VERIFICATION_STATUSES = ['Pending', 'Verified', 'Rejected'];
 
 /**

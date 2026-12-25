@@ -18,6 +18,7 @@ const OverallResults = lazy(() => import('./pages/OverallResults.jsx'));
 const CompanyResults = lazy(() => import('./pages/CompanyResults.jsx'));
 const Departments = lazy(() => import('./pages/Departments.jsx'));
 const PlacementHistory = lazy(() => import('./pages/PlacementHistory.jsx'));
+const OfficialResults = lazy(() => import('./pages/OfficialResults.jsx'));
 const Profile = lazy(() => import('./pages/Profile.jsx'));
 const AdminLayout = lazy(() => import('./pages/admin/AdminLayout.jsx'));
 const AdminResults = lazy(() => import('./pages/admin/AdminResults.jsx'));
@@ -26,6 +27,8 @@ const AdminOffers = lazy(() => import('./pages/admin/AdminOffers.jsx'));
 const AdminSeasons = lazy(() => import('./pages/admin/AdminSeasons.jsx'));
 const AdminSubmissions = lazy(() => import('./pages/admin/AdminSubmissions.jsx'));
 const AdminUsers = lazy(() => import('./pages/admin/AdminUsers.jsx'));
+const AdminImport = lazy(() => import('./pages/admin/AdminImport.jsx'));
+const AdminColleges = lazy(() => import('./pages/admin/AdminColleges.jsx'));
 const AdminAudit = lazy(() => import('./pages/admin/AdminAudit.jsx'));
 
 const homeFor = (user) => (user.role === 'admin' ? '/admin' : '/dashboard');
@@ -35,11 +38,16 @@ function RequireUser() {
   const { user } = useAuth();
   const location = useLocation();
   if (!user) return <Navigate to="/login" replace state={{ from: location.pathname + location.search }} />;
-  return <SeasonProvider key={user.id}><AppLayout /></SeasonProvider>;
+  // Another college means other data everywhere, so the pages start afresh.
+  return <SeasonProvider key={`${user.id}|${user.college.id}`}><AppLayout /></SeasonProvider>;
 }
 function RequireAdmin() {
   const { isAdmin } = useAuth();
   return isAdmin ? <Outlet /> : <Navigate to="/dashboard" replace />;
+}
+function RequirePlatformAdmin() {
+  const { user } = useAuth();
+  return user.isPlatformAdmin ? <Outlet /> : <Navigate to="/admin" replace />;
 }
 function GuestOnly() {
   const { user } = useAuth();
@@ -69,6 +77,7 @@ export default function App() {
         <Route path="/results/companies" element={<CompanyResults />} />
         <Route path="/departments" element={<Departments />} />
         <Route path="/history" element={<PlacementHistory />} />
+        <Route path="/official-results" element={<OfficialResults />} />
         <Route path="/profile" element={<Profile />} />
         <Route element={<RequireAdmin />}>
           <Route path="/admin" element={<AdminLayout />}>
@@ -78,7 +87,9 @@ export default function App() {
             <Route path="seasons" element={<AdminSeasons />} />
             <Route path="submissions" element={<AdminSubmissions />} />
             <Route path="users" element={<AdminUsers />} />
+            <Route path="import" element={<AdminImport />} />
             <Route path="audit" element={<AdminAudit />} />
+            <Route element={<RequirePlatformAdmin />}><Route path="colleges" element={<AdminColleges />} /></Route>
           </Route>
           <Route path="/admin/results/:companyId" element={<ResultEditor />} />
         </Route>

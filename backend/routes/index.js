@@ -1,8 +1,9 @@
 import { Router } from 'express';
 import mongoose from 'mongoose';
 import { meta } from '../controllers/metaController.js';
+import { officialReports } from '../controllers/collegeController.js';
 import { authenticate } from '../middleware/auth.js';
-import { adminRoutes, submissionRoutes } from './adminRoutes.js';
+import { adminRoutes, collegeRoutes, submissionRoutes } from './adminRoutes.js';
 import { analyticsRoutes, exportRoutes } from './analyticsRoutes.js';
 import { authRoutes } from './authRoutes.js';
 import { companyRoleRoutes, companyRoutes, recruitmentRoutes } from './companyRoutes.js';
@@ -30,4 +31,6 @@ apiRoutes.use('/student-offers', offerRoutes);
 apiRoutes.use('/analytics', analyticsRoutes);
 apiRoutes.use('/exports', exportRoutes);
 apiRoutes.use('/submissions', submissionRoutes);
+apiRoutes.get('/official-reports', officialReports);
+apiRoutes.use('/colleges', collegeRoutes);
 apiRoutes.use('/admin', adminRoutes);

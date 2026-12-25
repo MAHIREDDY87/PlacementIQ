@@ -1,10 +1,12 @@
-import { useNavigate } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { ChartCard, Columns, Donut, RankedBars, SeasonComparison } from '../components/analytics/Charts.jsx';
 import { PageHeader, StatGroup } from '../components/common/Page.jsx';
-import { Loadable, Skeleton } from '../components/common/States.jsx';
+import { EmptyState, Loadable, Skeleton } from '../components/common/States.jsx';
 import { StatusBadge } from '../components/common/StatusBadge.jsx';
 import { CompanyListPanel } from '../components/dashboard/CompanyListPanel.jsx';
+import { OfficialSummary } from '../components/dashboard/OfficialSummary.jsx';
 import { PipelineStrip } from '../components/dashboard/PipelineStrip.jsx';
+import { useAuth } from '../context/AuthContext.jsx';
 import { useSeason } from '../context/SeasonContext.jsx';
 import { useApi } from '../hooks/useApi.js';
 import { date, lpa, month, number, percent, plural } from '../utils/format.js';
@@ -14,15 +16,18 @@ export default function Dashboard() {
   const { placementYear, seasonLabel, loading } = useSeason();
   const query = useApi(loading ? null : '/analytics/dashboard', { placementYear });
   const years = useApi('/analytics/placement-years');
+  const started = query.data?.stats.totalDrives > 0;
   return (
     <>
       <PageHeader title="Dashboard" description={`Placement activity for ${seasonLabel}, from verified records.`} />
       <div className="space-y-5">
+        {query.data && !started && <OfficialSummary />}
         <Loadable query={query} skeleton={<div className="space-y-5"><Skeleton className="h-44" /><Skeleton className="h-52" /><Skeleton className="h-80" /></div>}>
-          {(data) => <SeasonView data={data} seasonLabel={seasonLabel} />}
+          {(data) => (started ? <SeasonView data={data} seasonLabel={seasonLabel} /> : <NothingYet seasonLabel={seasonLabel} />)}
         </Loadable>
+        {started && <OfficialSummary />}
         <Loadable query={years}>
-          {({ items }) => (
+          {({ items }) => started && (
             <ChartCard title="Season by season" description="The same definitions are used for every season." table={{ headers: ['Season', ...SEASON_METRICS.map((m) => m.label)], rows: items.map((s) => [s.season, ...SEASON_METRICS.map((m) => (m.format ? m.format(s[m.key]) : number(s[m.key])))]) }}>
               <SeasonComparison seasons={items} metrics={SEASON_METRICS} current={placementYear} />
             </ChartCard>
@@ -30,6 +35,17 @@ export default function Dashboard() {
         </Loadable>
       </div>
     </>
+  );
+}
+
+function NothingYet({ seasonLabel }) {
+  const { isAdmin } = useAuth();
+  return (
+    <div className="panel">
+      <EmptyState title={seasonLabel === 'all seasons' ? 'No company drives yet' : `No company drives in ${seasonLabel} yet`} action={isAdmin && <Link to="/admin/import" className="font-semibold text-brand hover:underline">Import a company sheet</Link>}>
+        {isAdmin ? 'Add a season, then add companies one by one or import a sheet.' : 'Companies coming, drives in progress, offers and results appear here once your placement cell adds them.'}
+      </EmptyState>
+    </div>
   );
 }
 
@@ -45,19 +61,21 @@ function SeasonView({ data, seasonLabel }) {
           title="Companies and roles" columns="sm:grid-cols-3"
           items={[
             { label: 'Companies visited', value: number(stats.companiesVisited), hint: 'Unique companies' },
+            { label: 'Companies coming', value: number(stats.companiesUpcoming), hint: 'Not visited yet' },
             { label: 'Hiring now', value: number(stats.companiesHiring), hint: 'Registration open or in progress' },
             { label: 'Completed', value: number(stats.companiesCompleted), hint: 'Results published' },
             { label: 'Job roles offered', value: number(stats.rolesOffered), hint: `Of ${stats.rolesInCatalogue} standardized roles` },
             { label: 'Company-role links', value: number(stats.associations), hint: 'Every opening counted' },
-            { label: 'Recruitment drives', value: number(stats.totalDrives), hint: 'Including upcoming and cancelled' },
           ]}
         />
         <StatGroup
-          title="Students and offers" columns="sm:grid-cols-2"
+          title="Students and offers" columns="sm:grid-cols-3"
           items={[
             { label: 'Placement percentage', value: percent(stats.placementPercentage), unavailable: stats.placementPercentage === null, hint: stats.placementNote ?? `Of ${number(stats.eligibleStudents)} eligible students` },
             { label: 'Students placed', value: number(stats.uniqueStudentsPlaced), hint: 'Each student counted once' },
             { label: 'Offers received', value: number(stats.totalOffers), hint: `${plural(stats.studentsWithMultipleOffers, 'student')} with more than one` },
+            { label: 'Students joined', value: number(stats.studentsJoined), hint: 'Started work at the company' },
+            { label: 'Average package', value: lpa(stats.averagePackage), unavailable: stats.averagePackage === null, hint: 'Per verified offer' },
             { label: 'Highest package', value: lpa(stats.highestPackage), unavailable: stats.highestPackage === null, hint: 'Verified offers and results' },
           ]}
         />

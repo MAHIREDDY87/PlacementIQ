@@ -1,5 +1,6 @@
 import { CompanyRole, PlacementResult, Role, StudentOffer } from '../models/index.js';
 import { withTransaction } from '../config/db.js';
+import { STANDARD_ROLES } from '../config/standardRoles.js';
 import { conflict, notFound } from '../utils/AppError.js';
 import { paginate, parseSort } from '../utils/pagination.js';
 import { normalize, searchRegex } from '../utils/text.js';
@@ -20,6 +21,18 @@ async function assertNamesFree(role, session) {
 async function canonicalCategory(category, session) {
   const categories = await Role.distinct('category').session(session);
   return categories.find((c) => normalize(c) === normalize(category)) ?? category;
+}
+
+/** Adds the standard job roles the current college does not have yet. */
+export async function ensureRoles(session = null) {
+  const existing = new Set(await Role.distinct('normalizedName').session(session));
+  const missing = STANDARD_ROLES.filter(([roleName]) => !existing.has(normalize(roleName))).map(
+    ([roleName, category, aliases, requiredSkills]) => ({
+      roleName, category, aliases, requiredSkills, description: `${roleName} positions, whatever title the company uses.`,
+    }),
+  );
+  if (missing.length) await Role.create(missing, { session, ordered: true });
+  return new Map((await Role.find().session(session)).map((r) => [r.roleName, r._id]));
 }
 
 export async function listRoles({ page, limit, sort, search, category }) {

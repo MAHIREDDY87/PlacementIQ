@@ -1,9 +1,10 @@
 import mongoose from 'mongoose';
 import { DEPARTMENTS, SEASON_PATTERN } from '../config/constants.js';
+import { collegeOwned } from '../config/tenant.js';
 
 const placementSeasonSchema = new mongoose.Schema(
   {
-    name: { type: String, required: true, unique: true, match: SEASON_PATTERN },
+    name: { type: String, required: true, match: SEASON_PATTERN },
     startDate: { type: Date, required: true },
     endDate: { type: Date, required: true },
     isActive: { type: Boolean, default: false },
@@ -22,5 +23,8 @@ const placementSeasonSchema = new mongoose.Schema(
   },
   { timestamps: true },
 );
+
+placementSeasonSchema.index({ collegeId: 1, name: 1 }, { unique: true });
+placementSeasonSchema.plugin(collegeOwned);
 
 export const PlacementSeason = mongoose.model('PlacementSeason', placementSeasonSchema);

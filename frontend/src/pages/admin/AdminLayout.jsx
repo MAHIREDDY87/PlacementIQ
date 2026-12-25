@@ -1,13 +1,16 @@
 import { Outlet } from 'react-router-dom';
 import { PageHeader, TabLinks } from '../../components/common/Page.jsx';
+import { useAuth } from '../../context/AuthContext.jsx';
 
-const TABS = [['results', 'Results'], ['offers', 'Student offers'], ['seasons', 'Seasons'], ['submissions', 'Submissions'], ['users', 'Accounts'], ['audit', 'Audit history']];
+const TABS = [['results', 'Results'], ['offers', 'Student offers'], ['seasons', 'Seasons'], ['import', 'Import'], ['submissions', 'Submissions'], ['users', 'Accounts'], ['audit', 'Audit history']];
 
 export default function AdminLayout() {
+  const { user } = useAuth();
+  const tabs = user.isPlatformAdmin ? [...TABS, ['colleges', 'Colleges']] : TABS;
   return (
     <>
-      <PageHeader title="Admin Panel" description="Companies and job roles are managed on their own pages. Everything else is here." />
-      <TabLinks label="Admin sections" tabs={TABS.map(([path, label]) => ({ to: `/admin/${path}`, label }))} />
+      <PageHeader title="Admin Panel" description={`Managing ${user.college.name}. Companies and job roles have their own pages.`} />
+      <TabLinks label="Admin sections" tabs={tabs.map(([path, label]) => ({ to: `/admin/${path}`, label }))} />
       <Outlet />
     </>
   );

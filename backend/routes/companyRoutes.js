@@ -8,6 +8,7 @@ import * as schema from '../validators/companyValidators.js';
 export const companyRoutes = Router()
   .get('/', validate({ query: schema.listCompaniesQuery }), controller.list)
   .post('/', requireAdmin, validate({ body: schema.createCompanyBody }), controller.create)
+  .post('/import', requireAdmin, validate({ body: schema.importCompaniesBody }), controller.importSheet)
   .get('/:id', validate({ params: idParams }), controller.get)
   .put('/:id', requireAdmin, validate({ params: idParams, body: schema.updateCompanyBody }), controller.update)
   .delete('/:id', requireAdmin, validate({ params: idParams }), controller.remove);

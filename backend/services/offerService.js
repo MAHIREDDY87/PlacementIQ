@@ -1,6 +1,7 @@
 import { Company, CompanyRole, StudentOffer, User } from '../models/index.js';
 import { ROLES } from '../config/constants.js';
 import { withTransaction } from '../config/db.js';
+import { currentCollege } from '../config/tenant.js';
 import { badRequest, conflict, notFound } from '../utils/AppError.js';
 import { paginate, parseSort } from '../utils/pagination.js';
 import { searchRegex } from '../utils/text.js';
@@ -23,7 +24,7 @@ export async function listOffers({ page, limit, sort, search, ...filters }) {
   if (search) {
     const rx = searchRegex(search);
     const [students, companies] = await Promise.all([
-      User.distinct('_id', { $or: [{ name: rx }, { email: rx }] }),
+      User.distinct('_id', { collegeId: currentCollege(), $or: [{ name: rx }, { email: rx }] }),
       Company.distinct('_id', { name: rx }),
     ]);
     filter.$or = [{ studentId: { $in: students } }, { companyId: { $in: companies } }];
@@ -46,7 +47,7 @@ export function createOffer(data, actor) {
     }
     // Bumping the student's version stops the account being deleted at the same moment.
     const student = await User.findOneAndUpdate(
-      { _id: data.studentId, role: ROLES.STUDENT },
+      { _id: data.studentId, role: ROLES.STUDENT, collegeId: currentCollege() },
       { $inc: { __v: 1 } },
       { session, timestamps: false },
     );

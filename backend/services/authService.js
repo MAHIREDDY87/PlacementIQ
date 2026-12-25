@@ -1,8 +1,9 @@
 import bcrypt from 'bcrypt';
-import { User } from '../models/index.js';
+import { College, User } from '../models/index.js';
 import { ROLES } from '../config/constants.js';
 import { env } from '../config/env.js';
 import { badRequest, conflict, forbidden, unauthorized } from '../utils/AppError.js';
+import { collegeDomain, collegeForEmail } from './collegeService.js';
 import { getAllowedEmailDomains } from './settingsService.js';
 
 const ROUNDS = env.isTest ? 4 : 12;
@@ -11,32 +12,35 @@ export const hashPassword = (plain) => bcrypt.hash(plain, ROUNDS);
 // Compared against when the email is unknown, so response time does not reveal valid accounts.
 const placeholderHash = hashPassword('no-such-account');
 
-export const publicUser = (user) => ({
-  id: String(user._id),
-  name: user.name,
-  email: user.email,
-  role: user.role,
-  collegeName: user.collegeName ?? '',
-  department: user.department ?? null,
-  graduationYear: user.graduationYear ?? null,
-  createdAt: user.createdAt,
-});
-
-/** "ac.in" allows every address below it, such as iitx.ac.in. "college.edu" allows that college only. */
-const domainAllowed = (domain, allowed) => allowed.some((entry) => domain === entry || domain.endsWith(`.${entry}`));
+export async function publicUser(user) {
+  const college = await College.findById(user.collegeId).lean();
+  return {
+    id: String(user._id),
+    name: user.name,
+    email: user.email,
+    role: user.role,
+    isPlatformAdmin: Boolean(user.isPlatformAdmin),
+    college: { id: String(user.collegeId), name: college?.name ?? '', isDemo: Boolean(college?.isDemo) },
+    department: user.department ?? null,
+    graduationYear: user.graduationYear ?? null,
+    createdAt: user.createdAt,
+  };
+}
 
 export async function register({ name, email, password, collegeName, department, graduationYear }) {
   const domains = await getAllowedEmailDomains();
   if (!domains.length) throw forbidden('Registration is closed. Contact the placement cell.');
-  if (!domainAllowed(email.split('@')[1], domains)) {
+  if (!collegeDomain(email.split('@')[1], domains)) {
     throw badRequest(`Use your college email address, ending in ${domains.join(', ')}`, [
       { field: 'email', message: 'This is not a recognised college address' },
     ]);
   }
   if (await User.exists({ email })) throw conflict('An account with this email already exists');
+  const college = await collegeForEmail(email, domains, collegeName);
   // The role is always student here, whatever the client sends.
   return User.create({
-    name, email, collegeName, department, graduationYear,
+    name, email, department, graduationYear,
+    collegeId: college._id,
     role: ROLES.STUDENT,
     password: await hashPassword(password),
   });

@@ -1,10 +1,13 @@
 # PlacementIQ
 
-A placement platform for one college. The placement cell records companies, roles, recruitment progress, offers and results. Students see who is visiting, who is eligible, where each drive stands, and verified placement figures.
+A placement platform for colleges. Each college has its own private space, chosen by email domain. Its placement cell records companies, roles, recruitment progress, offers and results. Students see who is visiting, who is eligible, where each drive stands, and verified placement figures.
 
 - [Features](#features)
 - [Technology](#technology)
 - [Run it locally](#run-it-locally)
+- [Colleges](#colleges)
+- [Official results](#official-results)
+- [Import a company sheet](#import-a-company-sheet)
 - [How the numbers are counted](#how-the-numbers-are-counted)
 - [Architecture](#architecture)
 - [Database](#database)
@@ -16,13 +19,16 @@ A placement platform for one college. The placement cell records companies, role
 
 ## Features
 
-**Students** can view the dashboard, companies, job roles, role analytics, the recruitment tracker, published results, department analytics and season history. They can search, filter and export CSV files, see their own offers, change their password, and report missing information.
+**Students** can view the dashboard, companies, job roles, role analytics, the recruitment tracker, published results, department analytics, season history and their college's official yearly results. They can search, filter and export CSV files, see their own offers, change their password, and report missing information.
 
 **Admins** can also:
 
 - manage companies, job roles, company-role links, seasons, offers and accounts
 - take results from draft to verified to published, correct them with a reason, or unpublish them
-- review student reports, set the email domains that may register, and read the audit history
+- import companies and openings from a spreadsheet
+- review student reports and read the audit history
+
+**Platform admins** can also add and rename colleges, switch between them, and set which email endings may register.
 
 ## Technology
 
@@ -63,7 +69,7 @@ Then use three terminals:
 
 ```bash
 cd backend  && npm run db:local   # local database; skip this with Atlas
-cd backend  && npm run seed       # once, for demo data
+cd backend  && npm run create-admin   # once: official reports and your admin account
 cd backend  && npm run dev        # API on http://localhost:5000
 cd frontend && npm run dev        # app on http://localhost:5173
 ```
@@ -73,17 +79,41 @@ cd frontend && npm run dev        # app on http://localhost:5173
 | Command | Where | What it does |
 | --- | --- | --- |
 | `npm run dev` / `npm start` | backend | Run the API, with or without restart on change |
-| `npm run create-admin` | backend | Create the first admin and the standard job roles, without demo data. Never changes an existing account or role |
-| `npm run seed` | backend | Create the admin and add or refresh demo data |
-| `npm run seed -- --clear` | backend | Remove demo data and nothing else |
+| `npm run create-admin` | backend | Load the official reports if there is no college yet, and create the first platform admin. Never changes an existing account |
+| `npm run import-official` | backend | Load or refresh the reports in `data/official` |
+| `npm run migrate:colleges` | backend | Once, for a database from before colleges were separated. Back it up first |
+| `npm run seed` | backend | Add or refresh a fictional demo college |
+| `npm run seed -- --clear` | backend | Remove the demo college and nothing else |
 | `npm test` | backend | Run the tests |
 | `npm run dev` / `npm run build` / `npm run preview` | frontend | Develop, build, or serve the build |
 
 ### Demo data
 
-The seed adds 18 fictional companies, 20 standardized roles and three seasons. Demo records carry `isDemo: true`, and the app shows a banner while they exist. The seed refuses to run if real seasons with the same names exist, or in production unless you add `--allow-production`. The standard roles are kept when demo data is cleared.
+The seed adds a college called "Demo College (fictional)" with 18 companies and three seasons. It is separate from every real college, and people in it see a banner. A platform admin can open it under Admin Panel, Colleges. The seed does not run in production unless you add `--allow-production`.
 
 The demo student is `student@demo.placementiq.example`. Passwords come from your `.env`.
+
+## Colleges
+
+- An account belongs to the college of its email domain: `iitism.ac.in` and `cse.iitism.ac.in` are the same college.
+- When the first person from a new college registers, the college is created with the name they typed and the standard job roles. A platform admin can correct the name.
+- Everybody sees only their own college. `backend/config/tenant.js` adds the college to every database read and write, and code that runs without a college fails.
+- To give a college its own placement admin, a platform admin opens that college and changes an account's role to admin. That admin cannot reach other colleges.
+- A new college starts empty. Its figures appear when its placement cell, or a report file, supplies them.
+
+## Official results
+
+`backend/data/official/iitism.json` holds the figures IIT (ISM) Dhanbad's Career Development Centre published for 2020-21 to 2025-26. Every report links to its source, [the institute's placement statistics page](https://www.iitism.ac.in/placement-list). Department, programme and sector rows add up to the totals printed in each report.
+
+These are totals, not student records, so they are shown on their own page and never mixed into the figures below. The percentage is of students who *actively participated*, which the institute defines as taking part in more than 20% of job opportunities. Programme and sector names were made consistent across years. The 2021-22 report gives two different participant counts, and the page says so.
+
+To add another year or college, add to that file or create another one in the same shape, then run `npm run import-official`.
+
+## Import a company sheet
+
+Admin Panel, Import reads a CSV file or rows pasted from a spreadsheet, one row per opening. The columns are Company, Visit date, Status, Job title, Role, Package, Company type and Location. Dates are day first (`05/12/2026`) or `2026-12-05`. If any row is wrong nothing is saved, and the page lists the rows to fix. Importing a newer sheet updates statuses and adds new openings.
+
+PlacementIQ does not connect to Superset. Its [terms](https://joinsuperset.com/terms-of-service) do not allow reproducing or transferring its content without authorisation, so use a sheet the placement cell exported or agreed to share.
 
 ## How the numbers are counted
 
@@ -97,6 +127,8 @@ These rules live in `backend/services/analyticsService.js` and `backend/config/c
 | All seasons | A company counts once as a unique company, and once per season under "company seasons" |
 | Total offers | Every verified offer that was not withdrawn |
 | Students placed | Distinct students with at least one verified offer that was not withdrawn |
+| Students joined | Distinct students with a verified offer marked Joined. They also count as accepted |
+| Companies coming | Unique companies whose drive is Upcoming |
 | Placement percentage | Students placed ÷ eligible students. Not available until eligible counts are recorded, including one for every department with a placed student. A department with no count and no placements is treated as not taking part |
 | Average and median package | Over the same offers. The Placement Results page also shows them over each student's best offer |
 | Highest package | The highest verified offer or published company result |
@@ -125,7 +157,8 @@ backend/
   routes/       URLs and who may call them
   controllers/  HTTP in and out, no business rules
   services/     business rules, transactions, analytics, CSV
-  scripts/      seed, first admin, local database
+  data/         published official reports
+  scripts/      first admin, official reports, demo seed, local database
   tests/
   app.js  server.js
 frontend/src/
@@ -137,13 +170,17 @@ Each change to official data runs in a transaction together with its audit entry
 
 ## Database
 
+Every collection except `users`, `colleges` and `settings` is separated by `collegeId` automatically. `users` carries it too and is filtered in the services.
+
 | Collection | Notes | Unique index |
 | --- | --- | --- |
+| `colleges` | Name and email domains | `emailDomains` |
+| `officialreports` | Published yearly totals and their source | `collegeId + placementYear` |
 | `users` | Password hash is never selected by default | `email` |
-| `companies` | One drive in one season | `normalizedName + placementYear` |
-| `roles` | Category, aliases, skills | `normalizedName` (aliases are checked in the service) |
+| `companies` | One drive in one season | `collegeId + normalizedName + placementYear` |
+| `roles` | Category, aliases, skills | `collegeId + normalizedName` (aliases are checked in the service) |
 | `companyroles` | Job title, eligibility, package, deadline | `companyId + roleId + normalizedJobTitle` |
-| `placementseasons` | Dates and eligible students per department | `name` |
+| `placementseasons` | Dates and eligible students per department | `collegeId + name` |
 | `placementresults` | Draft, Verified or Published, with role-wise results | `companyId` |
 | `studentoffers` | Season is always copied from the company | `studentId + companyId` |
 | `submissions` | Student reports and their review | |
@@ -159,7 +196,7 @@ All paths start with `/api`. Everything except `/health`, `/meta`, register, log
 | Area | Calls |
 | --- | --- |
 | Auth | `POST /auth/register`, `POST /auth/login`, `POST /auth/logout`, `GET /auth/me`, `PUT /auth/password` |
-| Companies | `GET /companies`, `GET /companies/:id`, **A** `POST /companies`, `PUT /companies/:id`, `DELETE /companies/:id` |
+| Companies | `GET /companies`, `GET /companies/:id`, **A** `POST /companies`, `POST /companies/import`, `PUT /companies/:id`, `DELETE /companies/:id` |
 | Roles | `GET /roles`, `GET /roles/:id`, **A** `POST /roles`, `PUT /roles/:id`, `DELETE /roles/:id` |
 | Company roles | `GET /company-roles`, **A** `POST /company-roles`, `PUT /company-roles/:id`, `DELETE /company-roles/:id` |
 | Recruitment | `GET /recruitment`, **A** `PUT /recruitment/:companyId/status` |
@@ -168,8 +205,10 @@ All paths start with `/api`. Everything except `/health`, `/meta`, register, log
 | Offers | `GET /student-offers/mine`, **A** `GET /student-offers`, `POST /student-offers`, `PUT /student-offers/:id`, `DELETE /student-offers/:id` |
 | Analytics | `GET /analytics/dashboard`, `/roles`, `/roles/:roleId/companies`, `/monthly-visits`, `/placement-years`, `/overall-placement`, `/department-wise`, `/company-results` |
 | CSV | `GET /exports/companies`, `/roles`, `/company-results`, `/overall`, `/departments`, `/history`, **A** `/offers` |
+| Official results | `GET /official-reports` |
+| Colleges (platform admin) | `GET /colleges`, `POST /colleges`, `PUT /colleges/:id`, `PUT /colleges/open` |
 | Submissions | `POST /submissions`, `GET /submissions/mine` |
-| Admin (**A**) | `/admin/users` (GET, POST, PUT, DELETE), `GET /admin/submissions`, `PUT /admin/submissions/:id/review`, `GET /admin/audit-logs`, `/admin/settings` (GET, PUT) |
+| Admin (**A**) | `/admin/users` (GET, POST, PUT, DELETE), `GET /admin/submissions`, `PUT /admin/submissions/:id/review`, `GET /admin/audit-logs`, `/admin/settings` (GET, PUT; platform admin) |
 
 Errors look like `{ "message": "…", "details": [{ "field": "email", "message": "…" }] }`. Status codes: 400 invalid input, 401 not signed in, 403 not allowed, 404 not found, 409 conflicts with existing data, 429 too many attempts.
 
@@ -177,6 +216,7 @@ Errors look like `{ "message": "…", "details": [{ "field": "email", "message":
 
 - Passwords are hashed with bcrypt. The JWT is kept in an `HttpOnly`, `SameSite=Lax` cookie (also `Secure` in production), so page scripts cannot read it.
 - The account is loaded on every request. Deactivating it or changing its password ends its sessions at once.
+- Colleges are separated in the database layer, and platform admin accounts cannot be seen or changed by college admins.
 - Permissions are checked in the API. Hiding pages in the frontend is only for convenience.
 - Every request is validated, MongoDB operators are refused, and writes from unknown origins are refused.
 - Login, registration and the whole API are rate limited.
@@ -188,7 +228,7 @@ Errors look like `{ "message": "…", "details": [{ "field": "email", "message":
 cd backend && npm test
 ```
 
-The tests call the real API against a temporary MongoDB. They cover sign-in, every admin-only call, duplicates, role counting, the results workflow, seasons, percentages, salaries, departments, CSV files, paging and the seed.
+The tests call the real API against a temporary MongoDB. They cover sign-in, every admin-only call, duplicates, role counting, the results workflow, seasons, percentages, salaries, departments, CSV files, paging, separation between colleges, sheet import, the official reports, the migration and the seed.
 
 ## Deployment
 
@@ -210,8 +250,7 @@ Vercel forwards `/api` to the backend so that the browser sees one site. Keep it
 
 ## Known limits
 
-- The default email endings let students of any college register and see this college's figures. To limit it to one college, set its exact domain under Admin Panel, Accounts.
-- Registration checks the email domain but does not send a confirmation email, so it does not prove who owns the address. Add email verification before relying on accounts as identity.
+- Registration checks the email domain but does not send a confirmation email, so anyone can type an address at a college and see that college's published figures. Add email verification before a public launch.
 - There is no self-service "forgot password". An admin sets a new one under Admin Panel, Accounts.
 - Department averages can point to one person when a department has very few offers.
 - Rate limits are kept in memory. If you run several backend instances, give the limiter a shared store.

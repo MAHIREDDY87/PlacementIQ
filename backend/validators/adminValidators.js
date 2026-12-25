@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { ROLES, SUBMISSION_STATUSES } from '../config/constants.js';
-import { department, listQuery, requiredText, text, updateOf } from './common.js';
+import { isSharedEnding } from '../utils/domains.js';
+import { department, listQuery, objectId, requiredText, text, updateOf, url } from './common.js';
 import { email, graduationYear, password } from './authValidators.js';
 
 const userShape = {
@@ -9,7 +10,6 @@ const userShape = {
   password,
   role: z.enum(Object.values(ROLES)),
   department: department.nullable().optional(),
-  collegeName: text(150).optional(),
   graduationYear: graduationYear.nullable().optional(),
 };
 
@@ -36,11 +36,18 @@ export const listSubmissionsQuery = listQuery(['createdAt'], '-createdAt', {
 });
 
 export const listAuditQuery = listQuery(['timestamp'], '-timestamp', {
-  entityType: z.enum(['Company', 'Role', 'CompanyRole', 'PlacementSeason', 'PlacementResult', 'StudentOffer', 'User', 'Submission', 'Setting']).optional(),
+  entityType: z.enum(['Company', 'Role', 'CompanyRole', 'PlacementSeason', 'PlacementResult', 'StudentOffer', 'User', 'Submission', 'Setting', 'College']).optional(),
 });
 
-export const settingsBody = z.object({
-  allowedEmailDomains: z
-    .array(z.string().trim().toLowerCase().regex(/^([a-z\d-]+\.)*[a-z]{2,}$/, 'Enter endings like ac.in or college.edu'))
-    .max(20),
-});
+const domain = (message) => z.string().trim().toLowerCase().regex(/^([a-z\d-]+\.)*[a-z]{2,}$/, message);
+export const settingsBody = z.object({ allowedEmailDomains: z.array(domain('Enter endings like ac.in or college.edu')).max(20) });
+
+const collegeShape = {
+  name: requiredText('College name', 150),
+  // At least one dot, so a shared ending such as "edu" cannot be claimed by one college.
+  emailDomains: z.array(domain('Enter a domain like college.ac.in').refine((v) => v.includes('.') && !isSharedEnding(v), 'Enter the college\'s own domain, like college.ac.in')).min(1, 'Add an email domain').max(10),
+  website: url.optional(),
+};
+export const createCollegeBody = z.object(collegeShape);
+export const updateCollegeBody = updateOf(collegeShape);
+export const openCollegeBody = z.object({ collegeId: objectId });

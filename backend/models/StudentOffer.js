@@ -1,5 +1,6 @@
 import mongoose from 'mongoose';
 import { OFFER_STATUSES, SEASON_PATTERN, VERIFICATION_STATUSES } from '../config/constants.js';
+import { collegeOwned } from '../config/tenant.js';
 
 const studentOfferSchema = new mongoose.Schema(
   {
@@ -18,8 +19,10 @@ const studentOfferSchema = new mongoose.Schema(
 
 // One offer per student per company drive; a student may hold offers from many companies.
 studentOfferSchema.index({ studentId: 1, companyId: 1 }, { unique: true });
-studentOfferSchema.index({ placementYear: 1, verificationStatus: 1 });
+studentOfferSchema.index({ collegeId: 1, placementYear: 1, verificationStatus: 1 });
 studentOfferSchema.index({ companyId: 1 });
 studentOfferSchema.index({ roleId: 1 });
+
+studentOfferSchema.plugin(collegeOwned);
 
 export const StudentOffer = mongoose.model('StudentOffer', studentOfferSchema);

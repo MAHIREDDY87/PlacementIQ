@@ -15,6 +15,7 @@ import { normalize } from '../utils/text.js';
  * - associations      CompanyRole records of drives that were not cancelled.
  * - offers            verified StudentOffer records that were not withdrawn.
  * - students placed   distinct students with at least one such offer.
+ * - students joined   distinct students whose offer is marked Joined (onboarded).
  * - salary figures    offer-level unless a field name says otherwise.
  */
 
@@ -77,7 +78,7 @@ function summarizeOffers(verified, eligible) {
   // All-time percentages compare student-seasons with student-seasons. In one season this is
   // simply the number of students placed.
   const placedStudentSeasons = distinctCount(offers.map((o) => `${o.studentId}|${o.placementYear}`));
-  const byStatus = (status) => offers.filter((o) => o.offerStatus === status).length;
+  const withStatus = (...statuses) => offers.filter((o) => statuses.includes(o.offerStatus));
   const placementPercentage = percentage(placedStudentSeasons, eligible);
 
   let placementNote = null;
@@ -88,8 +89,10 @@ function summarizeOffers(verified, eligible) {
     totalOffers: offers.length,
     uniqueStudentsPlaced: best.size,
     studentsWithMultipleOffers: [...perStudent.values()].filter((n) => n > 1).length,
-    acceptedOffers: byStatus('Accepted'),
-    declinedOffers: byStatus('Declined'),
+    // Someone who joined had accepted first.
+    acceptedOffers: withStatus('Accepted', 'Joined').length,
+    studentsJoined: distinctCount(withStatus('Joined').map((o) => o.studentId)),
+    declinedOffers: withStatus('Declined').length,
     withdrawnOffers: verified.filter((o) => o.offerStatus === 'Withdrawn').length,
     eligibleStudents: eligible,
     studentsNotPlaced: placementPercentage === null ? null : eligible - placedStudentSeasons,
@@ -117,6 +120,7 @@ async function companyCounts(placementYear) {
     totalDrives: companies.length,
     companiesVisited: unique(VISITED_STATUSES),
     companySeasons: companies.filter((c) => VISITED_STATUSES.includes(c.recruitmentStatus)).length,
+    companiesUpcoming: unique(['Upcoming']),
     companiesHiring: unique(HIRING_STATUSES),
     companiesPending: unique(['Results Pending']),
     companiesCompleted: unique(['Completed']),

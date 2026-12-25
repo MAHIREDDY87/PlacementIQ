@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { AuditLog, Company } from '../models/index.js';
-import { addCompany, addResult, addRole, addSeason, getJson, link, publish, useApp } from './helpers.js';
+import { addCompany, addResult, addRole, addSeason, getJson, inCollege, link, publish, useApp } from './helpers.js';
 
 const ctx = useApp();
 let admin; let company; let sde; let cloud;
@@ -40,7 +40,7 @@ describe('placement results workflow', () => {
     const visible = await getJson(ctx.student, `/api/placement-results/${company._id}`);
     expect(visible).toMatchObject({ status: 'Published', totalSelected: 21 });
     expect(visible.verifiedBy).toBeUndefined();
-    expect((await Company.findById(company._id)).recruitmentStatus).toBe('Completed');
+    expect((await inCollege(() => Company.findById(company._id))).recruitmentStatus).toBe('Completed');
     const dashboard = await getJson(ctx.student, '/api/analytics/dashboard?placementYear=2025-26');
     expect(dashboard.stats).toMatchObject({ companiesCompleted: 1, highestPackage: 30 });
     expect(dashboard.latestResults[0].name).toBe('Amazon');
@@ -79,13 +79,13 @@ describe('placement results workflow', () => {
     await admin.put(url).send({ totalRegistered: 160 }).expect(400);
     await admin.put(url).send({ totalSelected: 22, correctionReason: 'Miscount' }).expect(400);
     await admin.put(url).send({ totalRegistered: 160, correctionReason: 'Late registrations' }).expect(200);
-    const log = await AuditLog.findOne({ action: 'result.correct' }).lean();
+    const log = await inCollege(() => AuditLog.findOne({ action: 'result.correct' }).lean());
     expect(log.reason).toBe('Late registrations');
     expect([log.previousData.totalRegistered, log.updatedData.totalRegistered]).toEqual([150, 160]);
 
     await admin.put(`/api/recruitment/${company._id}/status`).send({ recruitmentStatus: 'In Progress' }).expect(409);
     await admin.put(`${url}/unpublish`).send({ reason: 'Company withdrew' }).expect(200);
     await ctx.student.get(`/api/placement-results/${company._id}`).expect(404);
-    expect((await Company.findById(company._id)).recruitmentStatus).toBe('Results Pending');
+    expect((await inCollege(() => Company.findById(company._id))).recruitmentStatus).toBe('Results Pending');
   });
 });

@@ -1,4 +1,5 @@
 import mongoose from 'mongoose';
+import { collegeOwned } from '../config/tenant.js';
 
 const auditLogSchema = new mongoose.Schema({
   action: { type: String, required: true, index: true },
@@ -11,7 +12,9 @@ const auditLogSchema = new mongoose.Schema({
   timestamp: { type: Date, default: Date.now, immutable: true },
 });
 
-auditLogSchema.index({ timestamp: -1 });
+auditLogSchema.index({ collegeId: 1, timestamp: -1 });
 auditLogSchema.index({ entityType: 1, entityId: 1 });
+
+auditLogSchema.plugin(collegeOwned);
 
 export const AuditLog = mongoose.model('AuditLog', auditLogSchema);

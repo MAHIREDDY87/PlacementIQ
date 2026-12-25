@@ -1,14 +1,12 @@
-/* npm run seed            add (or refresh) demo data
- * npm run seed -- --clear remove demo data only */
-import mongoose from 'mongoose';
-import { connectDb } from '../config/db.js';
-import { assertEnv, env } from '../config/env.js';
+/* npm run seed            add (or refresh) a fictional demo college
+ * npm run seed -- --clear remove it */
+import { env } from '../config/env.js';
+import { College } from '../models/index.js';
 import { password } from '../validators/authValidators.js';
-import { ensureAdmin } from './adminAccount.js';
+import { runScript } from './runScript.js';
 import { DEMO_STUDENT_EMAIL, removeDemoData, seedDemo } from './seedDemo.js';
 
-try {
-  assertEnv();
+await runScript(async () => {
   if (env.isProduction && !process.argv.includes('--allow-production')) {
     throw new Error('Refusing to change demo data in production. Add --allow-production if you mean it.');
   }
@@ -16,20 +14,13 @@ try {
   if (studentPassword && !password.safeParse(studentPassword).success) {
     throw new Error('DEMO_STUDENT_PASSWORD needs 8 or more characters with a letter and a number');
   }
-  await connectDb(env.mongoUri);
   if (process.argv.includes('--clear')) {
     await removeDemoData();
-    console.log('Demo data removed.');
-  } else {
-    const { user, created } = await ensureAdmin();
-    const summary = await seedDemo({ admin: user, studentPassword });
-    console.log(`Demo data ready: ${summary.companies} company drives, ${summary.students} students, ${summary.offers} verified offers.`);
-    console.log(`Admin: ${user.email}${created ? '' : ' (existing account, unchanged)'}`);
-    console.log(studentPassword ? `Student: ${DEMO_STUDENT_EMAIL}` : 'Set DEMO_STUDENT_PASSWORD and run again for a student login.');
+    console.log((await College.exists({ isDemo: true })) ? 'Demo records removed. The demo college stays because real accounts are using it.' : 'Demo data removed.');
+    return;
   }
-} catch (error) {
-  console.error(error.message);
-  process.exitCode = 1;
-} finally {
-  await mongoose.disconnect();
-}
+  const summary = await seedDemo({ studentPassword });
+  console.log(`${summary.college}: ${summary.companies} company drives, ${summary.students} students, ${summary.offers} verified offers.`);
+  console.log('A platform admin can open it under Admin Panel, Colleges.');
+  console.log(studentPassword ? `Student: ${DEMO_STUDENT_EMAIL}` : 'Set DEMO_STUDENT_PASSWORD and run again for a student login.');
+});

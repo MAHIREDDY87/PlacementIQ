@@ -1,28 +1,5 @@
 /* Fictional companies and invented figures. Nothing here describes a real employer or college. */
 
-export const ROLES = [
-  ['Software Development Engineer', 'Software Engineering', ['SDE', 'SDE 1', 'Software Developer'], ['Data structures', 'Algorithms', 'System design']],
-  ['Software Engineer', 'Software Engineering', ['SWE', 'Member of Technical Staff'], ['Programming', 'Problem solving', 'Git']],
-  ['Frontend Developer', 'Frontend Development', ['Front End Engineer', 'UI Developer'], ['JavaScript', 'React', 'CSS']],
-  ['Backend Developer', 'Backend Development', ['Back End Engineer', 'API Developer'], ['Node.js', 'Databases', 'REST APIs']],
-  ['Full Stack Developer', 'Full Stack Development', ['Full Stack Engineer'], ['JavaScript', 'React', 'Node.js']],
-  ['Android Developer', 'Mobile Development', ['Android Engineer'], ['Kotlin', 'Android SDK']],
-  ['iOS Developer', 'Mobile Development', ['iOS Engineer'], ['Swift', 'UIKit']],
-  ['DevOps Engineer', 'DevOps', ['Site Reliability Engineer', 'SRE'], ['Linux', 'CI/CD', 'Containers']],
-  ['Cloud Engineer', 'Cloud Engineering', ['Cloud Associate'], ['AWS', 'Networking', 'Linux']],
-  ['Data Analyst', 'Data Analytics', ['Analytics Associate'], ['SQL', 'Excel', 'Statistics']],
-  ['Data Scientist', 'Data Science', ['Applied Scientist'], ['Python', 'Machine learning', 'Statistics']],
-  ['Machine Learning Engineer', 'Machine Learning and AI', ['ML Engineer', 'MLE'], ['Python', 'PyTorch', 'MLOps']],
-  ['AI Engineer', 'Machine Learning and AI', ['GenAI Engineer'], ['Python', 'LLMs', 'APIs']],
-  ['Cybersecurity Engineer', 'Cybersecurity', ['Security Engineer'], ['Network security', 'Cryptography']],
-  ['QA Engineer', 'Quality Assurance', ['SDET', 'Test Engineer'], ['Test automation', 'Selenium']],
-  ['Embedded Systems Engineer', 'Embedded Systems', ['Firmware Engineer'], ['C', 'Microcontrollers', 'RTOS']],
-  ['VLSI Engineer', 'VLSI', ['Physical Design Engineer'], ['Verilog', 'Digital design']],
-  ['Business Analyst', 'Business Analysis', ['BA'], ['Communication', 'SQL', 'Requirements analysis']],
-  ['Product Manager', 'Product Management', ['Associate Product Manager', 'APM'], ['Product sense', 'Communication']],
-  ['System Engineer', 'Systems Engineering', ['Systems Engineer Trainee'], ['Operating systems', 'Networking']],
-];
-
 const CS = ['Computer Science and Engineering'];
 const CIRCUIT = [...CS, 'Electronics and Communication Engineering', 'Electrical Engineering'];
 const HARDWARE = ['Electronics and Communication Engineering', 'Electrical Engineering'];

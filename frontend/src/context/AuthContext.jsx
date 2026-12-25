@@ -48,6 +48,10 @@ export function AuthProvider({ children }) {
       isAdmin: user?.role === 'admin',
       login: authenticate('/auth/login'),
       register: authenticate('/auth/register'),
+      /** Platform admins only: work on another college. */
+      async openCollege(collegeId) {
+        setUser((await api.put('/colleges/open', { collegeId })).data.user);
+      },
       async logout() {
         await api.post('/auth/logout');
         setUser(null);

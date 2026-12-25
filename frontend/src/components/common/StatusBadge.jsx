@@ -1,4 +1,4 @@
-import { Ban, BadgeCheck, CalendarClock, CircleCheck, CircleDot, CircleX, ClipboardList, Hourglass, PencilLine, UserPlus } from 'lucide-react';
+import { Ban, BadgeCheck, CalendarClock, CircleCheck, CircleDot, CircleX, ClipboardList, Hourglass, PencilLine, UserCheck, UserPlus } from 'lucide-react';
 
 const good = 'bg-good-soft text-good';
 const warn = 'bg-warn-soft text-warn';
@@ -23,6 +23,7 @@ const STATUS = {
   Selected: [info, ClipboardList],
   'Offer Received': [brand, BadgeCheck],
   Accepted: [good, CircleCheck],
+  Joined: [good, UserCheck],
   Declined: [muted, CircleX],
   Withdrawn: [bad, Ban],
 };

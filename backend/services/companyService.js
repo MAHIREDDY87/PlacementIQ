@@ -91,39 +91,40 @@ async function assertNotDuplicate({ _id, name, placementYear }, session) {
   if (duplicate) throw conflict(`${name} is already listed for ${placementYear}`);
 }
 
-export async function createCompany({ roles = [], ...data }, actor) {
+// The `In` versions run inside a transaction that is already open, for imports.
+export async function createCompanyIn({ roles = [], ...data }, actor, session) {
   if (data.recruitmentStatus === 'Completed') {
     throw badRequest('A new company cannot start as Completed. Publish its results to complete it.');
   }
-  return withTransaction(async (session) => {
-    await assertSeasonExists(data.placementYear, session);
-    await assertNotDuplicate(data, session);
-    const [company] = await Company.create([{ ...data, createdBy: actor._id }], { session });
-    await audit({ session, actor, action: 'company.create', entityType: 'Company', entity: company, updated: company });
-    for (const role of roles) await insertAssociation({ ...role, companyId: company._id }, actor, session);
-    return company;
-  });
+  await assertSeasonExists(data.placementYear, session);
+  await assertNotDuplicate(data, session);
+  const [company] = await Company.create([{ ...data, createdBy: actor._id }], { session });
+  await audit({ session, actor, action: 'company.create', entityType: 'Company', entity: company, updated: company });
+  for (const role of roles) await insertAssociation({ ...role, companyId: company._id }, actor, session);
+  return company;
 }
 
-export function updateCompany(id, data, actor) {
-  return withTransaction(async (session) => {
-    const company = await lockCompany(id, session);
-    const previous = company.toObject();
-    if (data.recruitmentStatus) await assertStatusChange(company, data.recruitmentStatus, session);
-    if (data.placementYear && data.placementYear !== company.placementYear) {
-      await assertSeasonExists(data.placementYear, session);
-      const linked =
-        (await PlacementResult.exists({ companyId: id }).session(session)) ||
-        (await StudentOffer.exists({ companyId: id }).session(session));
-      if (linked) throw conflict('Results or offers exist for this company, so its season cannot be changed');
-    }
-    company.set(data);
-    await assertNotDuplicate(company, session);
-    await company.save({ session });
-    await audit({ session, actor, action: 'company.update', entityType: 'Company', entity: company, previous, updated: company });
-    return company;
-  });
+export const createCompany = (data, actor) => withTransaction((session) => createCompanyIn(data, actor, session));
+
+export async function updateCompanyIn(id, data, actor, session) {
+  const company = await lockCompany(id, session);
+  const previous = company.toObject();
+  if (data.recruitmentStatus) await assertStatusChange(company, data.recruitmentStatus, session);
+  if (data.placementYear && data.placementYear !== company.placementYear) {
+    await assertSeasonExists(data.placementYear, session);
+    const linked =
+      (await PlacementResult.exists({ companyId: id }).session(session)) ||
+      (await StudentOffer.exists({ companyId: id }).session(session));
+    if (linked) throw conflict('Results or offers exist for this company, so its season cannot be changed');
+  }
+  company.set(data);
+  await assertNotDuplicate(company, session);
+  await company.save({ session });
+  await audit({ session, actor, action: 'company.update', entityType: 'Company', entity: company, previous, updated: company });
+  return company;
 }
+
+export const updateCompany = (id, data, actor) => withTransaction((session) => updateCompanyIn(id, data, actor, session));
 
 export function updateRecruitment(id, data, actor) {
   return withTransaction(async (session) => {
@@ -204,12 +205,12 @@ export function listAssociations({ page, limit, sort, companyId, roleId }) {
   });
 }
 
-export function createAssociation(data, actor) {
-  return withTransaction(async (session) => {
-    await lockCompany(data.companyId, session);
-    return insertAssociation(data, actor, session);
-  });
+export async function createAssociationIn(data, actor, session) {
+  await lockCompany(data.companyId, session);
+  return insertAssociation(data, actor, session);
 }
+
+export const createAssociation = (data, actor) => withTransaction((session) => createAssociationIn(data, actor, session));
 
 async function loadAssociation(id, session) {
   const association = await CompanyRole.findById(id).session(session);

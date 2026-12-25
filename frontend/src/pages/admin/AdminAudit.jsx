@@ -9,9 +9,9 @@ import { useApi } from '../../hooks/useApi.js';
 import { useFilters } from '../../hooks/useFilters.js';
 import { dateTime } from '../../utils/format.js';
 
-const TYPES = { Company: 'Company', Role: 'Job role', CompanyRole: 'Company role', PlacementSeason: 'Season', PlacementResult: 'Placement result', StudentOffer: 'Student offer', User: 'Account', Submission: 'Submission', Setting: 'Settings' };
+const TYPES = { Company: 'Company', Role: 'Job role', CompanyRole: 'Company role', PlacementSeason: 'Season', PlacementResult: 'Placement result', StudentOffer: 'Student offer', User: 'Account', Submission: 'Submission', Setting: 'Settings', College: 'College' };
 const VERBS = { create: 'Added', update: 'Updated', delete: 'Deleted', correct: 'Corrected', verify: 'Verified', publish: 'Published', unpublish: 'Unpublished', review: 'Reviewed' };
-const IGNORED = ['_id', 'createdAt', 'updatedAt', 'normalizedName', 'normalizedJobTitle', 'normalizedAliases', 'isDemo', 'key'];
+const IGNORED = ['_id', 'createdAt', 'updatedAt', 'normalizedName', 'normalizedJobTitle', 'normalizedAliases', 'isDemo', 'key', 'collegeId'];
 
 const describe = (log) => {
   const data = log.updatedData ?? log.previousData ?? {};
@@ -40,8 +40,8 @@ export default function AdminAudit() {
   const [openId, setOpenId] = useState(null);
   const columns = [
     { key: 'time', header: 'When', className: 'whitespace-nowrap', cell: (l) => dateTime(l.timestamp) },
-    { key: 'action', header: 'Change', className: 'min-w-64', cell: (l) => <><span className="block font-semibold">{VERBS[l.action.split('.')[1]] ?? l.action} {TYPES[l.entityType].toLowerCase()}</span><span className="block text-sm text-ink-2">{describe(l)}</span></> },
-    { key: 'by', header: 'By', cell: (l) => l.performedBy?.name ?? 'Deleted account' },
+    { key: 'action', header: 'Change', className: 'min-w-64', cell: (l) => <><span className="block font-semibold">{VERBS[l.action.split('.')[1]] ?? l.action} {(TYPES[l.entityType] ?? l.entityType).toLowerCase()}</span><span className="block text-sm text-ink-2">{describe(l)}</span></> },
+    { key: 'by', header: 'By', cell: (l) => l.performedBy?.name ?? (l.performedBy === undefined ? 'Automatic' : 'Deleted account') },
     { key: 'reason', header: 'Reason', className: 'min-w-40', cell: (l) => l.reason || <span className="text-ink-3">–</span> },
     { key: 'more', header: <span className="sr-only">Details</span>, className: 'text-right', cell: (l) => <IconButton label={`${openId === l._id ? 'Hide' : 'Show'} what changed`} aria-expanded={openId === l._id} icon={ChevronDown} className={openId === l._id ? 'rotate-180' : ''} onClick={() => setOpenId((v) => (v === l._id ? null : l._id))} /> },
   ];

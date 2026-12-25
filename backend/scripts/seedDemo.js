@@ -1,10 +1,14 @@
 import crypto from 'node:crypto';
 import {
-  Company, CompanyRole, PlacementResult, PlacementSeason, Role, StudentOffer, Submission, User,
+  AuditLog, College, Company, CompanyRole, PlacementResult, OfficialReport, PlacementSeason, Role, StudentOffer, Submission, User,
 } from '../models/index.js';
+import { STANDARD_ROLES } from '../config/standardRoles.js';
+import { runInCollege } from '../config/tenant.js';
 import { hashPassword } from '../services/authService.js';
+import { createCollege } from '../services/collegeService.js';
+import { ensureRoles } from '../services/roleService.js';
 import { round } from '../utils/stats.js';
-import { COMPANIES, DEPARTMENT_SIZES, ROLES, SEASONS } from './demoData.js';
+import { COMPANIES, DEPARTMENT_SIZES, SEASONS } from './demoData.js';
 
 /** Small seeded generator, so every run produces the same demo data. */
 function createRandom(seed) {
@@ -21,34 +25,38 @@ const FIRST = ['Aarav', 'Diya', 'Ishaan', 'Meera', 'Kabir', 'Ananya', 'Rohan', '
 const LAST = ['Demo', 'Sample', 'Example', 'Placeholder'];
 export const DEMO_STUDENT_EMAIL = 'student@demo.placementiq.example';
 
+const DEMO_DOMAIN = 'demo.placementiq.example';
+
+/** Demo data has a college of its own, so removing it can never touch a real college. */
 export async function removeDemoData() {
-  // Children first, so an interrupted run never leaves dangling references.
-  for (const model of [StudentOffer, PlacementResult, CompanyRole, Submission, Company, PlacementSeason, User]) {
-    await model.deleteMany({ isDemo: true });
-  }
+  const college = await College.findOne({ isDemo: true });
+  if (!college) return;
+  await runInCollege(college._id, async () => {
+    // Children first, so an interrupted run never leaves dangling references.
+    for (const model of [StudentOffer, PlacementResult, CompanyRole, Submission, Company, PlacementSeason, OfficialReport, Role, AuditLog]) {
+      await model.deleteMany({});
+    }
+  });
+  if (await User.exists({ collegeId: college._id, isDemo: false })) return;
+  await User.deleteMany({ collegeId: college._id });
+  await college.deleteOne();
 }
 
-/** The standardized role catalogue is reference data, not demo data. Existing roles are kept. */
-export async function ensureRoles() {
-  for (const [roleName, category, aliases, requiredSkills] of ROLES) {
-    const role = new Role({ roleName, category, aliases, requiredSkills, description: `${roleName} positions, whatever title the company uses.` });
-    await role.validate();
-    if (!(await Role.exists({ normalizedName: role.normalizedName }))) await role.save();
-  }
-  return new Map((await Role.find()).map((r) => [r.roleName, r._id]));
-}
-
-export async function seedDemo({ admin, studentPassword }) {
-  if (await PlacementSeason.exists({ isDemo: false, name: { $in: SEASONS.map((s) => s.name) } })) {
-    throw new Error('Real placement seasons already exist in this database. Demo data was not added.');
-  }
+export async function seedDemo(options) {
   await removeDemoData();
+  const college =
+    (await College.findOne({ isDemo: true })) ??
+    (await createCollege({ name: 'Demo College (fictional)', emailDomains: [DEMO_DOMAIN], isDemo: true }));
+  return runInCollege(college._id, () => fillDemoCollege(college, options));
+}
+
+async function fillDemoCollege(college, { admin, studentPassword }) {
   const random = createRandom(20262027);
   const roleIds = await ensureRoles();
   // Nobody can sign in with this hash. Only the single demo login below gets a usable password.
   const lockedPassword = await hashPassword(crypto.randomBytes(32).toString('base64'));
   const departments = Object.keys(DEPARTMENT_SIZES);
-  const summary = { companies: 0, offers: 0, students: 0 };
+  const summary = { college: college.name, companies: 0, offers: 0, students: 0 };
 
   for (const [seasonIndex, season] of SEASONS.entries()) {
     const startYear = Number(season.name.slice(0, 4));
@@ -58,7 +66,7 @@ export async function seedDemo({ admin, studentPassword }) {
       students.map(({ department }, i) => ({
         name: `${FIRST[i % FIRST.length]} ${LAST[Math.floor(i / FIRST.length) % LAST.length]} ${i + 1}`,
         email: `s${startYear}.${i + 1}@demo.placementiq.example`,
-        password: lockedPassword, role: 'student', department, graduationYear: startYear + 1, isDemo: true,
+        password: lockedPassword, role: 'student', department, graduationYear: startYear + 1, collegeId: college._id, isDemo: true,
       })),
     );
     summary.students += users.length;
@@ -100,7 +108,7 @@ export async function seedDemo({ admin, studentPassword }) {
         eligibleBranches, minimumCGPA: pkg >= 20 ? 7.5 : 6.5, activeBacklogsAllowed: pkg >= 12 ? 0 : 1,
         package: round(pkg * season.growth, 1), jobLocation: location,
         applicationDeadline: new Date(visitDay - 5 * 864e5),
-        requiredSkills: ROLES.find(([r]) => r === role)[3], isDemo: true,
+        requiredSkills: STANDARD_ROLES.find(([r]) => r === role)[3], isDemo: true,
       })), { ordered: true });
 
       if (status !== 'Completed' && status !== 'Results Pending') continue;
@@ -162,7 +170,7 @@ export async function seedDemo({ admin, studentPassword }) {
   if (studentPassword) {
     const student = await User.create({
       name: 'Demo Student', email: DEMO_STUDENT_EMAIL, password: await hashPassword(studentPassword),
-      role: 'student', department: departments[0], graduationYear: 2027, isDemo: true,
+      role: 'student', department: departments[0], graduationYear: 2027, collegeId: college._id, isDemo: true,
     });
     await Submission.create({
       submittedBy: student._id, companyName: 'Fernhill Robotics (fictional)', roleName: 'Embedded Systems Engineer',

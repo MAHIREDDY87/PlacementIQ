@@ -1,6 +1,6 @@
 import {
   BarChart3, Briefcase, Building2, CircleUser, GraduationCap, History, LayoutDashboard, ListChecks, LogOut, Menu,
-  PanelLeftClose, PanelLeftOpen, ShieldCheck, Trophy, X,
+  PanelLeftClose, PanelLeftOpen, ScrollText, ShieldCheck, Trophy, X,
 } from 'lucide-react';
 import { Suspense, useEffect, useState } from 'react';
 import { NavLink, Outlet, useLocation } from 'react-router-dom';
@@ -21,6 +21,7 @@ const NAV = [
   ['/results', 'Placement Results', Trophy],
   ['/departments', 'Department Analytics', GraduationCap],
   ['/history', 'Placement History', History],
+  ['/official-results', 'Official Results', ScrollText],
 ];
 const COLLAPSED = 'placementiq.sidebar-collapsed';
 
@@ -78,7 +79,6 @@ function SeasonPicker() {
 
 export function AppLayout() {
   const { user } = useAuth();
-  const { meta } = useSeason();
   const { pathname } = useLocation();
   const [collapsed, setCollapsed] = useState(() => localStorage.getItem(COLLAPSED) === '1');
   const [drawer, setDrawer] = useState(false);
@@ -115,15 +115,16 @@ export function AppLayout() {
         <header className="sticky top-0 z-30 flex h-16 items-center gap-3 border-b border-line bg-surface px-4 sm:px-8">
           <IconButton label="Open menu" icon={Menu} className="lg:hidden" onClick={() => setDrawer(true)} />
           <SeasonPicker />
-          <NavLink to="/profile" className="ml-auto flex min-w-0 items-center gap-2.5 rounded-lg px-2 py-1 hover:bg-canvas" aria-label={`Profile of ${user.name}`}>
-            <span className="hidden min-w-0 text-right sm:block">
+          <span className="hidden min-w-0 truncate border-l border-line pl-4 text-sm text-ink-2 md:block" title={user.college.name}>{user.college.name}</span>
+          <NavLink to="/profile" className="ml-auto flex shrink-0 items-center gap-2.5 rounded-lg px-2 py-1 hover:bg-canvas" aria-label={`Profile of ${user.name}`}>
+            <span className="hidden max-w-48 min-w-0 text-right sm:block">
               <span className="block truncate text-sm font-semibold">{user.name}</span>
               <span className="block text-sm text-ink-3">{user.role === 'admin' ? 'Placement admin' : 'Student'}</span>
             </span>
             <span aria-hidden className="grid size-9 shrink-0 place-items-center rounded-full bg-brand font-bold text-white">{user.name.charAt(0).toUpperCase()}</span>
           </NavLink>
         </header>
-        {meta?.hasDemoData && (
+        {user.college.isDemo && (
           <p className="border-b border-[#f0dca8] bg-warn-soft px-4 py-2 text-sm text-warn sm:px-8">
             <strong>Demo data.</strong> These companies, students and figures are fictional, not real placement results.
           </p>

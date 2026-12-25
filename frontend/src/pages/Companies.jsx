@@ -1,4 +1,4 @@
-import { Building2, Plus } from 'lucide-react';
+import { Building2, FileUp, Plus } from 'lucide-react';
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Button } from '../components/common/Button.jsx';
@@ -40,6 +40,7 @@ export default function Companies() {
     <>
       <PageHeader title="Companies" description={`Companies recruiting on campus in ${seasonLabel}.`}>
         <ExportButton type="companies" params={filterParams} />
+        {isAdmin && <Button variant="secondary" icon={FileUp} onClick={() => navigate('/admin/import')}>Import</Button>}
         {isAdmin && <Button icon={Plus} onClick={() => setAdding(true)}>Add company</Button>}
       </PageHeader>
       <FilterBar>

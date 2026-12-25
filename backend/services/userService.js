@@ -1,14 +1,21 @@
 import { StudentOffer, Submission, User } from '../models/index.js';
 import { ROLES } from '../config/constants.js';
 import { withTransaction } from '../config/db.js';
+import { currentCollege } from '../config/tenant.js';
 import { badRequest, conflict, notFound } from '../utils/AppError.js';
 import { paginate, parseSort } from '../utils/pagination.js';
 import { searchRegex } from '../utils/text.js';
 import { audit } from './auditService.js';
 import { hashPassword } from './authService.js';
 
-export function listUsers({ page, limit, sort, search, role, department }) {
-  const filter = { ...(role && { role }), ...(department && { department }) };
+/**
+ * Accounts an admin may see and change: those of the open college. Platform admins are left out
+ * for college admins, who could otherwise reset such a password and reach every college.
+ */
+const managedBy = (actor) => ({ collegeId: currentCollege(), ...(!actor.isPlatformAdmin && { isPlatformAdmin: { $ne: true } }) });
+
+export function listUsers({ page, limit, sort, search, role, department }, actor) {
+  const filter = { ...managedBy(actor), ...(role && { role }), ...(department && { department }) };
   if (search) filter.$or = [{ name: searchRegex(search) }, { email: searchRegex(search) }];
   return paginate(User, filter, { page, limit, sort: parseSort(sort), select: '-password -tokenVersion -__v' });
 }
@@ -17,7 +24,7 @@ export async function createUser(data, actor) {
   const password = await hashPassword(data.password);
   return withTransaction(async (session) => {
     if (await User.exists({ email: data.email }).session(session)) throw conflict('An account with this email already exists');
-    const [user] = await User.create([{ ...data, department: data.department ?? undefined, password }], { session });
+    const [user] = await User.create([{ ...data, department: data.department ?? undefined, password, collegeId: currentCollege() }], { session });
     await audit({ session, actor, action: 'user.create', entityType: 'User', entity: user, updated: user });
     return User.findById(user._id).session(session);
   });
@@ -30,7 +37,7 @@ export async function updateUser(id, { password, ...data }, actor) {
   }
   const hash = password && (await hashPassword(password));
   return withTransaction(async (session) => {
-    const user = await User.findById(id).select('+tokenVersion').session(session);
+    const user = await User.findOne({ _id: id, ...managedBy(actor) }).select('+tokenVersion').session(session);
     if (!user) throw notFound('User');
     const previous = user.toObject();
     if (data.role === ROLES.ADMIN && user.role === ROLES.STUDENT && (await StudentOffer.exists({ studentId: id }).session(session))) {
@@ -55,7 +62,7 @@ export async function updateUser(id, { password, ...data }, actor) {
 export function deleteUser(id, actor) {
   if (String(actor._id) === id) throw badRequest('You cannot delete your own account');
   return withTransaction(async (session) => {
-    const user = await User.findOneAndUpdate({ _id: id }, { $inc: { __v: 1 } }, { session });
+    const user = await User.findOneAndUpdate({ _id: id, ...managedBy(actor) }, { $inc: { __v: 1 } }, { session });
     if (!user) throw notFound('User');
     if (await StudentOffer.exists({ studentId: id }).session(session)) {
       throw conflict('This student has placement offers. Deactivate the account instead to keep the record.');

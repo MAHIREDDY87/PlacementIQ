@@ -14,8 +14,10 @@ const userSchema = new mongoose.Schema(
         return this.role === ROLES.STUDENT;
       },
     },
-    // Asked for at registration. Admins and older accounts may not have one.
-    collegeName: { type: String, trim: true, maxlength: 150, default: '' },
+    // Everything a user sees belongs to this college. Platform admins can switch it.
+    collegeId: { type: mongoose.Schema.Types.ObjectId, ref: 'College', required: true, index: true },
+    // Manages the list of colleges and who may register. Only set by the create-admin script.
+    isPlatformAdmin: { type: Boolean, default: false },
     graduationYear: { type: Number, min: 2000, max: 2100 },
     isActive: { type: Boolean, default: true },
     // Raised on password change or deactivation so older sessions stop working.

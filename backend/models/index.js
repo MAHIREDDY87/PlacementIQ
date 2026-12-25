@@ -8,3 +8,5 @@ export { StudentOffer } from './StudentOffer.js';
 export { Submission } from './Submission.js';
 export { AuditLog } from './AuditLog.js';
 export { Setting } from './Setting.js';
+export { College } from './College.js';
+export { OfficialReport } from './OfficialReport.js';

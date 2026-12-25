@@ -1,5 +1,6 @@
 import mongoose from 'mongoose';
 import { SUBMISSION_STATUSES } from '../config/constants.js';
+import { collegeOwned } from '../config/tenant.js';
 
 const submissionSchema = new mongoose.Schema(
   {
@@ -15,5 +16,7 @@ const submissionSchema = new mongoose.Schema(
   },
   { timestamps: true },
 );
+
+submissionSchema.plugin(collegeOwned);
 
 export const Submission = mongoose.model('Submission', submissionSchema);

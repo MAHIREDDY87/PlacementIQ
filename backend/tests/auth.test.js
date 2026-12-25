@@ -1,7 +1,7 @@
 import request from 'supertest';
 import { describe, expect, it } from 'vitest';
 import { AuditLog, User } from '../models/index.js';
-import { PASSWORD, app, addSeason, signIn, useApp } from './helpers.js';
+import { PASSWORD, app, addSeason, inCollege, signIn, useApp } from './helpers.js';
 
 const ctx = useApp();
 const registration = {
@@ -43,7 +43,7 @@ describe('sessions', () => {
 describe('registration', () => {
   it('always creates a student, even if the client asks for admin', async () => {
     const res = await request(app).post('/api/auth/register').send({ ...registration, role: 'admin' }).expect(201);
-    expect(res.body.user).toMatchObject({ role: 'student', collegeName: 'Example Institute of Technology' });
+    expect(res.body.user).toMatchObject({ role: 'student', isPlatformAdmin: false, college: { name: 'Example College' } });
   });
 
   it('refuses other domains, weak passwords, mismatches and duplicates', async () => {
@@ -90,7 +90,8 @@ describe('authorization', () => {
     ['post', '/api/placement-results'], ['put', `/api/placement-results/${id}`], ['put', `/api/placement-results/${id}/verify`],
     ['put', `/api/placement-results/${id}/publish`], ['put', `/api/placement-results/${id}/unpublish`],
     ['get', '/api/student-offers'], ['post', '/api/student-offers'], ['put', `/api/student-offers/${id}`], ['delete', `/api/student-offers/${id}`],
-    ['get', '/api/exports/offers'],
+    ['get', '/api/exports/offers'], ['post', '/api/companies/import'],
+    ['get', '/api/colleges'], ['post', '/api/colleges'], ['put', '/api/colleges/open'], ['put', `/api/colleges/${id}`],
   ];
   it.each(adminOnly)('blocks a student from %s %s', async (method, path) => {
     await ctx.student[method](path).send(method === 'get' ? undefined : {}).expect(403);
@@ -115,7 +116,7 @@ describe('user management', () => {
     await ctx.admin.put(`/api/admin/users/${me._id}`).send({ role: 'student' }).expect(400);
     await ctx.admin.delete(`/api/admin/users/${me._id}`).expect(400);
     await ctx.admin.put(`/api/admin/users/${ctx.studentUser._id}`).send({ password: 'Reset1234' }).expect(200);
-    expect(JSON.stringify(await AuditLog.find().lean())).not.toMatch(/\$2b|Reset1234/);
+    expect(JSON.stringify(await inCollege(() => AuditLog.find().lean()))).not.toMatch(/\$2b|Reset1234/);
   });
 
   it('lets a student submit and only an admin review', async () => {

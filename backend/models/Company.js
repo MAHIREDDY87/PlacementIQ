@@ -1,5 +1,6 @@
 import mongoose from 'mongoose';
 import { COMPANY_TYPES, DRIVE_TYPES, RECRUITMENT_STATUSES, SEASON_PATTERN } from '../config/constants.js';
+import { collegeOwned } from '../config/tenant.js';
 import { normalize } from '../utils/text.js';
 
 /**
@@ -34,8 +35,10 @@ companySchema.pre('validate', function setNormalizedName() {
   if (this.name) this.normalizedName = normalize(this.name);
 });
 
-companySchema.index({ normalizedName: 1, placementYear: 1 }, { unique: true });
-companySchema.index({ placementYear: 1, recruitmentStatus: 1 });
-companySchema.index({ visitDate: -1 });
+companySchema.index({ collegeId: 1, normalizedName: 1, placementYear: 1 }, { unique: true });
+companySchema.index({ collegeId: 1, placementYear: 1, recruitmentStatus: 1 });
+companySchema.index({ collegeId: 1, visitDate: -1 });
+
+companySchema.plugin(collegeOwned);
 
 export const Company = mongoose.model('Company', companySchema);

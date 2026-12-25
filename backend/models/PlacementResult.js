@@ -1,5 +1,6 @@
 import mongoose from 'mongoose';
 import { RESULT_STATUSES, SEASON_PATTERN } from '../config/constants.js';
+import { collegeOwned } from '../config/tenant.js';
 
 const optionalNumber = { type: Number, min: 0, default: null };
 const userRef = { type: mongoose.Schema.Types.ObjectId, ref: 'User', default: null };
@@ -37,6 +38,8 @@ const placementResultSchema = new mongoose.Schema(
   { timestamps: true },
 );
 
-placementResultSchema.index({ placementYear: 1, status: 1 });
+placementResultSchema.index({ collegeId: 1, placementYear: 1, status: 1 });
+
+placementResultSchema.plugin(collegeOwned);
 
 export const PlacementResult = mongoose.model('PlacementResult', placementResultSchema);

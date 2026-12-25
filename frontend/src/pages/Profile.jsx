@@ -112,8 +112,9 @@ export default function Profile() {
       <div className="grid items-start gap-5 lg:grid-cols-2">
         <Panel title="Account details" description={isAdmin ? undefined : 'Contact the placement cell to correct these.'}>
           <DefinitionList items={[
-            ['Name', user.name], ['Email', user.email], ['Account role', isAdmin ? 'Placement admin' : 'Student'],
-            ...(isAdmin ? [] : [['College', user.collegeName || 'Not set'], ['Department', user.department], ['Graduation year', user.graduationYear ?? 'Not set']]), ['Member since', date(user.createdAt)],
+            ['Name', user.name], ['Email', user.email], ['Account role', isAdmin ? (user.isPlatformAdmin ? 'Platform admin' : 'Placement admin') : 'Student'],
+            ['College', user.college.name],
+            ...(isAdmin ? [] : [['Department', user.department], ['Graduation year', user.graduationYear ?? 'Not set']]), ['Member since', date(user.createdAt)],
           ]} />
         </Panel>
         {!isAdmin && <OwnOffers />}

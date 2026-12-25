@@ -5,13 +5,19 @@ import { afterAll, beforeAll, beforeEach, expect, inject } from 'vitest';
 import { createApp } from '../app.js';
 import { connectDb } from '../config/db.js';
 import { DEPARTMENTS } from '../config/constants.js';
+import { runInCollege } from '../config/tenant.js';
 import { User } from '../models/index.js';
 import { hashPassword } from '../services/authService.js';
+import { createCollege } from '../services/collegeService.js';
 
 export const app = createApp();
 export const PASSWORD = 'Passw0rd-test';
 export const CSE = 'Computer Science and Engineering';
 export const ECE = 'Electronics and Communication Engineering';
+
+let home;
+/** Reads the database directly, as the test college unless another is given. */
+export const inCollege = (query, collegeId = home) => runInCollege(collegeId, async () => await query());
 
 /** Connects to a private database and signs in an admin and a student before each test. */
 export function useApp() {
@@ -22,8 +28,12 @@ export function useApp() {
     await connectDb(uri.toString());
   });
   beforeEach(async () => {
-    await Promise.all(Object.values(mongoose.models).map((m) => m.deleteMany({})));
-    await makeUser({ name: 'Admin', email: 'admin@college.edu', role: 'admin' });
+    await Promise.all(Object.values(mongoose.models).map((m) => m.collection.deleteMany({})));
+    ctx.college = await createCollege({ name: 'Example College', emailDomains: ['college.edu'] });
+    home = ctx.college._id;
+    // Tests add the roles they need.
+    await inCollege(() => mongoose.models.Role.deleteMany({}));
+    await makeUser({ name: 'Admin', email: 'admin@college.edu', role: 'admin', isPlatformAdmin: true });
     ctx.studentUser = await makeUser({ name: 'Student', email: 'student@college.edu' });
     ctx.admin = await signIn('admin@college.edu');
     ctx.student = await signIn('student@college.edu');
@@ -36,7 +46,7 @@ export function useApp() {
 }
 
 export const makeUser = async (data) =>
-  User.create({ role: 'student', department: CSE, graduationYear: 2026, password: await hashPassword(PASSWORD), ...data });
+  User.create({ role: 'student', department: CSE, graduationYear: 2026, collegeId: home, password: await hashPassword(PASSWORD), ...data });
 
 export async function signIn(email) {
   const agent = request.agent(app);

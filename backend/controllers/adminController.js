@@ -2,7 +2,7 @@ import * as userService from '../services/userService.js';
 import { listAuditLogs } from '../services/auditService.js';
 import { getAllowedEmailDomains, updateSettings } from '../services/settingsService.js';
 
-export const listUsers = async (req, res) => res.json(await userService.listUsers(req.valid.query));
+export const listUsers = async (req, res) => res.json(await userService.listUsers(req.valid.query, req.user));
 export const createUser = async (req, res) => res.status(201).json(await userService.createUser(req.valid.body, req.user));
 export const updateUser = async (req, res) =>
   res.json(await userService.updateUser(req.valid.params.id, req.valid.body, req.user));

@@ -61,10 +61,12 @@ const exporters = {
     const rows = [
       ['Season', placementYear ?? 'All seasons'],
       ['Unique companies visited', o.companiesVisited],
+      ['Companies coming', o.companiesUpcoming],
       ['Companies completed hiring', o.companiesCompleted],
       ['Companies with results pending', o.companiesPending],
       ['Eligible students', o.eligibleStudents],
       ['Unique students placed', o.uniqueStudentsPlaced],
+      ['Students joined', o.studentsJoined],
       ['Students not yet placed', o.studentsNotPlaced],
       ['Students with multiple offers', o.studentsWithMultipleOffers],
       ['Total verified offers (excluding withdrawn)', o.totalOffers],

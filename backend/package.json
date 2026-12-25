@@ -13,6 +13,8 @@
     "db:local": "node scripts/localDb.js",
     "seed": "node scripts/seed.js",
     "create-admin": "node scripts/createAdmin.js",
+    "import-official": "node scripts/runImportOfficial.js",
+    "migrate:colleges": "node scripts/migrateColleges.js",
     "test": "node scripts/test.js"
   },
   "dependencies": {

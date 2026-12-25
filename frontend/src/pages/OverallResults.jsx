@@ -57,14 +57,16 @@ export default function OverallResults() {
                 <p className="mt-3 text-sm text-ink-3">Average and median elsewhere in PlacementIQ use every offer.{data.highestPackage > (data.salary.offerLevel.highest ?? 0) && ` The highest package in published company results is ${lpa(data.highestPackage)}.`}</p>
               </Panel>
             </div>
-            <StatGroup title="Offers" columns="sm:grid-cols-5" items={[
+            <StatGroup title="Offers" columns="sm:grid-cols-3" items={[
               { label: 'Total offers', value: number(data.totalOffers), hint: 'Verified, not withdrawn' },
               { label: 'Accepted', value: number(data.acceptedOffers) },
+              { label: 'Students joined', value: number(data.studentsJoined), hint: 'Started work at the company' },
               { label: 'Declined', value: number(data.declinedOffers) },
               { label: 'Withdrawn', value: number(data.withdrawnOffers), hint: 'Not counted in any total' },
               { label: 'Multiple offers', value: number(data.studentsWithMultipleOffers), hint: 'Students with two or more' },
             ]} />
-            <StatGroup title="Companies" columns="sm:grid-cols-4" items={[
+            <StatGroup title="Companies" columns="sm:grid-cols-5" items={[
+              { label: 'Coming', value: number(data.companiesUpcoming), hint: 'Not visited yet' },
               { label: 'Visited', value: number(data.companiesVisited), hint: 'Unique companies' },
               { label: 'Hiring now', value: number(data.companiesHiring) },
               { label: 'Results pending', value: number(data.companiesPending) },

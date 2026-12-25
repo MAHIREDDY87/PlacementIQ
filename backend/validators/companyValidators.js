@@ -39,6 +39,20 @@ export const createCompanyBody = z.object({
 });
 export const updateCompanyBody = updateOf(companyShape);
 
+export const importCompaniesBody = z.object({
+  placementYear: season,
+  rows: z
+    .array(
+      z.object({
+        line: z.number().int().min(1),
+        company: text(120), companyType: text(50).default(''), visitDate: text(20).default(''), status: text(50).default(''),
+        location: text(200).default(''), jobTitle: text(150).default(''), role: text(100).default(''), package: text(20).default(''),
+      }),
+    )
+    .min(1, 'The sheet has no rows')
+    .max(300, 'Import up to 300 rows at a time'),
+});
+
 export const listCompaniesQuery = listQuery(['name', 'visitDate', 'createdAt', 'updatedAt'], '-visitDate', {
   placementYear: season.optional(),
   companyType: z.enum(COMPANY_TYPES).optional(),
