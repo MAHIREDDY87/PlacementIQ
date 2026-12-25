@@ -76,6 +76,17 @@ describe('documents', () => {
     expect((await order()).some(([, primary]) => primary)).toBe(false);
   });
 
+  it('attach one grade sheet to each semester, apart from the combined ones', async () => {
+    const attach = (semester, fileName, kind = 'btech') => ctx.student.post('/api/documents').query({ kind, semester, fileName }).set('Content-Type', 'application/octet-stream').send(PDF);
+    await upload(ctx.student, 'btech', { fileName: 'all.pdf' }).expect(201);
+    expect((await attach(2, 'old.pdf').expect(201)).body).toMatchObject({ semester: 2, title: 'Semester 2 grade sheet' });
+    await attach(2, 'new.pdf').expect(201);
+    await attach(3, 'three.pdf').expect(201);
+    expect((await mine(ctx.student)).map((f) => [f.semester, f.fileName])).toEqual([[3, 'three.pdf'], [2, 'new.pdf'], [null, 'all.pdf']]);
+    await attach(11, 'x.pdf').expect(400);
+    await attach(1, 'x.pdf', 'resume').expect(400);
+  });
+
   it('uncheck the marks when a marksheet changes', async () => {
     const id = String(ctx.studentUser._id);
     await ctx.student.put('/api/marks/mine').send({ cgpa: 8 }).expect(200);
@@ -93,6 +104,40 @@ describe('documents', () => {
     expect(row.files.map((f) => f.kind)).toEqual(['project']);
   });
 
+  it('take their marks with them when they are deleted', async () => {
+    const attach = async (semester) => (await ctx.student.post('/api/documents').query({ kind: 'btech', semester, fileName: 'one.pdf' }).set('Content-Type', 'application/octet-stream').send(PDF).expect(201)).body._id;
+    const remove = (id) => ctx.student.delete(`/api/documents/${id}`).expect(204);
+    const marks = () => getJson(ctx.student, '/api/marks/mine');
+    const row = (n) => ({ sgpa: n, cgpa: n, ongoingBacklogs: 1, totalBacklogs: 1 });
+    const course = (count) => ctx.student.put('/api/marks/mine/course').send({ currentSemester: count + 1, semesters: Array.from({ length: count }, (_, i) => row(i + 5)) }).expect(200);
+    const sheet = async () => (await upload(ctx.student, 'btech').expect(201)).body._id;
+
+    // While another combined sheet is there, as when one is replaced, nothing is lost.
+    const [first, second] = [await sheet(), await sheet()];
+    await course(4);
+    await remove(first);
+    expect(await marks()).toMatchObject({ currentSemester: 5, cgpa: 8, activeBacklogs: 4 });
+    // A semester with a sheet of its own stays.
+    const own = await attach(2);
+    await remove(second);
+    const left = await marks();
+    expect(left).toMatchObject({ currentSemester: 3, cgpa: 6, activeBacklogs: 1 });
+    expect(left.semesters.map((s) => s.sgpa)).toEqual([null, 6]);
+    await remove(own);
+    expect(await marks()).toMatchObject({ currentSemester: null, semesters: [], cgpa: null, activeBacklogs: null });
+
+    const school = { institution: 'A School', board: 'A Board', program: '', branch: 'NA', educationType: 'Full Time', startYear: 2019, endYear: 2021, scoreType: 'Marks', obtained: 450, total: 500, percentage: null };
+    for (const level of ['tenth', 'twelfth']) {
+      await ctx.student.put('/api/marks/mine/educations').send({ level, ...school }).expect(200);
+      const id = (await upload(ctx.student, level).expect(201)).body._id;
+      expect((await marks())[`${level}Percent`]).toBe(90);
+      await remove(id);
+      const now = await marks();
+      expect(now[`${level}Percent`]).toBeNull();
+      expect(now.educations.some((e) => e.level === level)).toBe(false);
+    }
+  });
+
   it('are compulsory for applying: a resume and all three marksheets', async () => {
     await addSeason(ctx.admin);
     const company = await addCompany(ctx.admin, 'Acme', { recruitmentStatus: 'Registration Open' });
@@ -106,8 +151,8 @@ describe('documents', () => {
       expect((await apply().expect(409)).body.message).toMatch(/Add these first/);
       await upload(ctx.student, kind).expect(201);
     }
-    expect((await apply().expect(409)).body.message).toBe('Add these first: Semester results');
-    await ctx.student.put('/api/marks/mine/semesters').send({ currentSemester: 2, semesters: [{ sgpa: 8, cgpa: 8 }] }).expect(200);
+    expect((await apply().expect(409)).body.message).toBe('Add these first: Semester wise scores');
+    await ctx.student.put('/api/marks/mine/course').send({ currentSemester: 2, semesters: [{ sgpa: 8, cgpa: 8 }] }).expect(200);
     expect(await missing()).toEqual([]);
     // With no choice made, the primary resume is sent.
     const primary = (await mine(ctx.student)).find((f) => f.kind === 'resume')._id;
@@ -124,7 +169,7 @@ describe('documents', () => {
     const resume = (await upload(ctx.student, 'resume').expect(201)).body;
     const project = (await upload(ctx.student, 'project').expect(201)).body;
     for (const kind of ['tenth', 'twelfth', 'btech']) await upload(ctx.student, kind).expect(201);
-    await ctx.student.put('/api/marks/mine/semesters').send({ currentSemester: 1, semesters: [] }).expect(200);
+    await ctx.student.put('/api/marks/mine/course').send({ currentSemester: 1, semesters: [] }).expect(200);
     expect((await getJson(ctx.student, `/api/openings/${_id}`)).resumes.map((r) => r._id)).toEqual([resume._id]);
     await ctx.student.post(`/api/openings/${_id}/apply`).send({ resumeId: project._id }).expect(400);
     await ctx.student.post(`/api/openings/${_id}/apply`).send({ resumeId: resume._id }).expect(201);

@@ -24,7 +24,7 @@ A placement platform for colleges. Each college has its own private space, chose
 | Openings | Every job companies brought: eligible branches, cutoffs, package, deadline, and whether you qualify. Each has a description page with pay, rounds, documents and a rule-by-rule answer to "Can I apply?" |
 | My Journey | A student's applications, round by round |
 | My Documents | A student's resumes, internships and projects, uploaded and downloaded as PDF or Word files. The primary resume is offered first when applying |
-| My Marks | Class 10, Class 12 and B.Tech marks with their marksheets. SGPA and CGPA of each finished semester are read from the uploaded grade sheet, in the browser, for the student to check and save. The placement cell checks them |
+| My Marks | Class 10, Class 12 and B.Tech marks with their marksheets. A course card shows the CGPA, course details, and the scores, backlogs and grade sheet of each semester. Previous educations (class 12, class 10 and others) and education gaps follow, each education with its marksheet, which can be downloaded, replaced or deleted. Uploading a class 10 or class 12 marksheet fills in its marks, institution, board and years. Scanned marksheets are read as pictures inside the browser, so they are never sent to another service. Deleting one clears the marks that came with it. SGPA, CGPA, backlogs (F grades) and course details are filled in from the uploaded grade sheet, which is read in the browser. The student can correct them. The placement cell checks them |
 | Profile | Account details, a photo and the password |
 | Placement Results | One year at a time: the college's official report, the change from the year before, and what the placement cell recorded |
 | Planner | Visits, deadlines and rounds on a calendar, with a file for Google Calendar or Outlook |
@@ -194,7 +194,7 @@ The newer figures (months, comparisons, categories, index, progress, timeline an
 
 - Role Analytics lists only jobs that companies brought, under their own titles. It can also group similar titles or kinds of work. When a college has no company records, it shows the sectors from the official report, if there is one.
 - A missing mark is never treated as zero: the student is asked to fill in My Marks. Eligibility is checked again by the API when they apply.
-- A resume and the Class 10, Class 12 and B.Tech marksheets are compulsory, and so are the semester results. A student cannot apply until all of them are there.
+- A resume and the Class 10, Class 12 and B.Tech marksheets are compulsory, and so are the semester wise scores. A student cannot apply until all of them are there.
 - An opening takes applications only if the admin turned them on, the company is Upcoming or Registration Open, and the deadline day has not ended in India.
 - Offer rules look at one season and count verified offers that were not withdrawn or declined. An admin can add a student past every rule.
 - Selecting a student adds an unverified offer. It counts after an admin verifies it.
@@ -268,8 +268,8 @@ All paths start with `/api`. Everything except `/health`, `/meta`, register, log
 | Roles | `GET /roles`, `GET /roles/:id`, **A** `POST /roles`, `PUT /roles/:id`, `DELETE /roles/:id` |
 | Company roles | `GET /company-roles`, **A** `POST /company-roles`, `PUT /company-roles/:id`, `DELETE /company-roles/:id` |
 | Openings | `GET /openings`, `/openings/:id`, `/openings/journey`, `/openings/planner`, `/openings/for-you` (students), `POST /openings/:id/apply`, `/withdraw`, `PUT /openings/:id/saved`, **A** `GET /openings/:id/applicants`, `/applicants.csv`, `POST` and `PUT /openings/:id/applicants` |
-| Marks | `GET /marks/mine`, `PUT /marks/mine`, `PUT /marks/mine/semesters`, **A** `GET /marks`, `PUT /marks/:studentId` |
-| Documents | `GET /documents/mine`, `POST /documents?kind=&title=&fileName=` with the file as the body (`application/octet-stream`), `GET /documents/:id/download`, `PUT /documents/:id/primary`, `DELETE /documents/:id` |
+| Marks | `GET /marks/mine`, `PUT /marks/mine`, `PUT /marks/mine/course`, `PUT /marks/mine/educations`, `DELETE /marks/mine/educations/:id`, `PUT /marks/mine/gaps`, `DELETE /marks/mine/gaps/:id`, **A** `GET /marks`, `PUT /marks/:studentId` |
+| Documents | `GET /documents/mine`, `POST /documents?kind=&title=&fileName=&semester=&educationId=` with the file as the body (`application/octet-stream`), `GET /documents/:id/download`, `PUT /documents/:id/primary`, `DELETE /documents/:id` |
 | Photo | `PUT /profile/photo` with the picture as the body, `DELETE /profile/photo`, `GET /profile/photo/:userId` |
 | Bulletin | `GET /bulletins`, `/bulletins/unread`, `POST /bulletins/seen`, `/bulletins/:id/answer`, **A** `POST /bulletins`, `PUT /bulletins/:id`, `DELETE /bulletins/:id` |
 | Round Diaries | `GET /diaries`, `POST /diaries`, `DELETE /diaries/:id`, **A** `PUT /diaries/:id/review` |
@@ -309,6 +309,19 @@ cd backend && npm test
 The tests call the real API against a temporary MongoDB. They cover sign-in, every admin-only call, duplicates, role counting, the results workflow, seasons, percentages, salaries, departments, CSV files, paging, separation between colleges, eligibility and offer rules, applications and rounds, marks, uploaded files and photos, the bulletin, diaries, sheet import, the official reports, the migration and the seed.
 
 ## Deployment
+
+### One click, one address
+
+[![Deploy to Render](https://render.com/images/deploy-to-render-button.svg)](https://render.com/deploy?repo=https://github.com/MAHIREDDY87/PlacementIQ)
+
+`render.yaml` sets up one free service that runs the API and sends the pages. You need:
+
+1. A free [MongoDB Atlas](https://www.mongodb.com/cloud/atlas/register) cluster with a database user. Under Network Access allow `0.0.0.0/0`, because free Render services have no fixed address, and use a long random password. Copy the connection string and put `/placementiq` before the `?`.
+2. A Render account. The button asks for that string as `MONGODB_URI`, and for `ADMIN_NAME`, `ADMIN_EMAIL` (a college address) and `ADMIN_PASSWORD` (12 characters or more) for the first admin.
+
+After the first sign in, delete the three `ADMIN_*` values in Render. A free service sleeps when nobody uses it, so the first visit after a break takes about a minute.
+
+### Separate frontend and backend
 
 **1. MongoDB Atlas.** Create a cluster and a database user, allow your backend's IP addresses, and copy the connection string with a database name in it, such as `/placementiq`.
 

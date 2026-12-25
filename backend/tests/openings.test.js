@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { StudentOffer } from '../models/index.js';
 import { checkFit, deadlinePassed } from '../utils/eligibility.js';
-import { addCompany, addOffer, addRole, addSeason, CSE, ECE, getJson, inCollege, link, makeUser, signIn, upload, uploadRequired, useApp } from './helpers.js';
+import { addCompany, addOffer, addRole, addSeason, CSE, ECE, getJson, inCollege, link, makeUser, PDF, signIn, upload, uploadRequired, useApp } from './helpers.js';
 
 const ctx = useApp();
 let admin; let student; let role; let company;
@@ -181,14 +181,18 @@ describe('marks', () => {
   });
 });
 
-describe('semester results', () => {
-  const save = (agent, currentSemester, semesters) => agent.put('/api/marks/mine/semesters').send({ currentSemester, semesters });
+describe('semester wise scores', () => {
+  const save = (agent, currentSemester, semesters, extra) => agent.put('/api/marks/mine/course').send({ currentSemester, semesters, ...extra });
   const rows = [8.1, 8.4, 7.9, 8.6].map((sgpa, i) => ({ sgpa, cgpa: 8 + i / 10 }));
 
   it('go up to the semester before the current one, and set the CGPA', async () => {
     await save(student, 5, rows.slice(0, 3)).expect(400);
     await save(student, 5, rows.map((r) => ({ ...r, sgpa: 11 }))).expect(400);
     await save(student, 5, rows.map(({ sgpa }) => ({ sgpa }))).expect(400);
+    // A score the grade sheet does not show stays empty, and is asked for before applying.
+    await save(student, 5, rows.map((r, i) => ({ ...r, cgpa: i === 3 ? null : r.cgpa }))).expect(200).then((r) => expect(r.body.cgpa).toBe(8.2));
+    const { _id } = await open();
+    expect((await getJson(student, `/api/openings/${_id}`)).missingFiles.map((f) => f.kind)).toContain('semesters');
     await save(admin, 5, rows).expect(403);
     expect((await save(student, 5, rows).expect(200)).body).toMatchObject({ currentSemester: 5, semesters: rows, cgpa: 8.3 });
     // The typed CGPA cannot disagree with the semesters.
@@ -198,6 +202,68 @@ describe('semester results', () => {
     expect((await save(student, 5, rows)).body.verifiedAt).toBeTruthy();
     expect((await save(student, 5, [...rows.slice(0, 3), { sgpa: 9, cgpa: 8.5 }])).body.verifiedAt).toBeNull();
     await save(student, 1, []).expect(200);
+  });
+
+  it('keep the course details, and add up the backlogs of all semesters when given', async () => {
+    const course = { program: 'B.Tech', branch: 'Electronics Engineering', rollNumber: 'R1', startYear: 2023 };
+    await saveMarks(student, { activeBacklogs: 3 });
+    expect((await save(student, 5, rows, course).expect(200)).body).toMatchObject({ ...course, activeBacklogs: 3 });
+    const withBacklogs = rows.map((r, i) => ({ ...r, ongoingBacklogs: i === 3 ? 1 : 0, totalBacklogs: i ? 1 : null }));
+    expect((await save(student, 5, withBacklogs).expect(200)).body).toMatchObject({ ...course, activeBacklogs: 1, semesters: withBacklogs });
+    expect((await saveMarks(student, { activeBacklogs: 0 })).body.activeBacklogs).toBe(1);
+    // A course failed early and still open counts, whatever the last semester was like.
+    expect((await save(student, 5, rows.map((r, i) => ({ ...r, ongoingBacklogs: i < 2 ? 1 : 0 })))).body.activeBacklogs).toBe(2);
+    await save(student, 5, rows.map((r) => ({ ...r, totalBacklogs: -1 }))).expect(400);
+  });
+});
+
+describe('previous educations and gaps', () => {
+  const entry = (extra = {}) => ({ level: 'twelfth', institution: 'City College', board: 'State Board', program: '12th', branch: 'NA', educationType: 'Full Time', startYear: 2021, endYear: 2023, scoreType: 'Marks', obtained: 850, total: 1000, ...extra });
+  const put = (body, agent = student, what = 'educations') => agent.put(`/api/marks/mine/${what}`).send(body);
+
+  it('set the class 10 and class 12 percentages, once each', async () => {
+    expect((await put(entry()).expect(200)).body).toMatchObject({ twelfthPercent: 85, tenthPercent: null, educations: [{ percentage: 85, obtained: 850 }] });
+    // A percentage sent with marks is worked out again, not believed.
+    const { body } = await put(entry({ obtained: 923, percentage: 100 })).expect(200);
+    expect(body.educations).toHaveLength(1);
+    expect(body.twelfthPercent).toBe(92.3);
+    expect((await put(entry({ level: 'tenth', scoreType: 'CGPA', obtained: 9.5, total: 10, percentage: 90.25 })).expect(200)).body.tenthPercent).toBe(90.25);
+    expect((await saveMarks(student, { twelfthPercent: 99 })).body.twelfthPercent).toBe(92.3);
+    for (const bad of [{ endYear: 2020 }, { obtained: 1001 }, { obtained: null }, { total: 0 }, { scoreType: 'Percentage' }, { level: 'other' }, { level: 'other', title: 'Diploma', institution: '' }, { level: 'other', title: 'Diploma', startYear: null }, { educationType: 'Sometimes' }]) await put(entry(bad)).expect(400);
+    // A marksheet may not show everything. What it shows is kept.
+    expect((await put(entry({ institution: '', startYear: null, endYear: null, obtained: null, total: null })).expect(200)).body.educations.find((e) => e.level === 'twelfth')).toMatchObject({ institution: '', endYear: null, percentage: null });
+    await put(entry(), admin).expect(403);
+  });
+
+  it('can be added, changed and removed with their marksheet, and ask for a new check', async () => {
+    const id = String(ctx.studentUser._id);
+    const check = () => admin.put(`/api/marks/${id}`).send({ verified: true }).expect(200);
+    const twelfth = (await put(entry())).body.educations[0]._id;
+    await check();
+    const other = (await put(entry({ level: 'other', title: 'Diploma' })).expect(200)).body;
+    expect(other.verifiedAt).toBeNull();
+    const diploma = other.educations[1]._id;
+    const attach = (educationId) => student.post('/api/documents').query({ kind: 'education', fileName: 'd.pdf', educationId }).set('Content-Type', 'application/octet-stream').send(PDF);
+    await attach(diploma).expect(201);
+    await attach(diploma).expect(201);
+    await attach(id).expect(404);
+    await attach().expect(400);
+    const files = async () => (await getJson(student, '/api/documents/mine')).items.map((f) => f.educationId);
+    expect(await files()).toEqual([diploma]);
+    await put(entry({ _id: diploma })).expect(400);
+    await makeUser({ name: 'Two', email: 'two@college.edu' });
+    await put(entry({ _id: diploma, level: 'other', title: 'Mine' }), await signIn('two@college.edu')).expect(404);
+    await student.delete(`/api/marks/mine/educations/${twelfth}`).expect(400);
+    expect((await student.delete(`/api/marks/mine/educations/${diploma}`).expect(200)).body.educations).toHaveLength(1);
+    expect(await files()).toEqual([]);
+
+    await check();
+    const gap = (await put({ startYear: 2023, endYear: 2024, reason: 'Exam preparation' }, student, 'gaps').expect(200)).body;
+    expect(gap.verifiedAt).toBeNull();
+    expect((await put({ _id: gap.gaps[0]._id, startYear: 2023, endYear: 2024, reason: 'Health' }, student, 'gaps')).body.gaps).toMatchObject([{ reason: 'Health' }]);
+    await put({ startYear: 2024, endYear: 2023, reason: 'x' }, student, 'gaps').expect(400);
+    expect((await getJson(admin, '/api/marks?search=student')).items[0].marks.gaps).toHaveLength(1);
+    expect((await student.delete(`/api/marks/mine/gaps/${gap.gaps[0]._id}`).expect(200)).body.gaps).toEqual([]);
   });
 });
 

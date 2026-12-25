@@ -1,0 +1,23 @@
+# One free Render service for the whole app: the API also sends the pages.
+# You are asked for the values marked "sync: false" when you deploy. Nothing secret is stored here.
+services:
+  - type: web
+    name: placementiq
+    runtime: node
+    plan: free
+    region: singapore
+    buildCommand: npm ci --prefix frontend --include=dev && npm run build --prefix frontend && npm ci --prefix backend --omit=dev
+    # The admin is created on the first start. An existing account is never changed.
+    startCommand: cd backend && (npm run create-admin; npm start)
+    healthCheckPath: /api/health
+    envVars:
+      - { key: NODE_ENV, value: production }
+      - { key: NODE_VERSION, value: "22" }
+      - { key: SERVE_FRONTEND, value: "true" }
+      - { key: TRUST_PROXY, value: "1" }
+      - { key: ALLOWED_EMAIL_DOMAINS, value: "ac.in,edu.in,edu" }
+      - { key: JWT_SECRET, generateValue: true }
+      - { key: MONGODB_URI, sync: false }
+      - { key: ADMIN_NAME, sync: false }
+      - { key: ADMIN_EMAIL, sync: false }
+      - { key: ADMIN_PASSWORD, sync: false }

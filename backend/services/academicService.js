@@ -1,8 +1,8 @@
 import { ROLES } from '../config/constants.js';
 import { withTransaction } from '../config/db.js';
 import { currentCollege } from '../config/tenant.js';
-import { AcademicRecord, User } from '../models/index.js';
-import { notFound } from '../utils/AppError.js';
+import { AcademicRecord, StudentFile, User } from '../models/index.js';
+import { badRequest, conflict, notFound } from '../utils/AppError.js';
 import { paginate } from '../utils/pagination.js';
 import { searchRegex } from '../utils/text.js';
 import { audit } from './auditService.js';
@@ -16,30 +16,75 @@ const present = (record) => {
   return rest;
 };
 
+/** The latest semester decides the CGPA. Active backlogs are those still open from any semester, when they were filled in. */
+const fromLastSemester = (semesters) => {
+  const cgpa = semesters.findLast((s) => (s.cgpa ?? null) !== null)?.cgpa;
+  const open = semesters.map((s) => s.ongoingBacklogs ?? null).filter((n) => n !== null);
+  return semesters.length ? { ...(cgpa !== undefined && { cgpa }), ...(open.length && { activeBacklogs: open.reduce((sum, n) => sum + n, 0) }) } : {};
+};
+
 export async function getOwnMarks(user) {
   return present((await AcademicRecord.findOne({ studentId: user._id })) ?? new AcademicRecord({ studentId: user._id }));
 }
 
-export async function saveOwnMarks(data, user) {
+/** Changes the student's record. A changed mark, education or gap has to be checked again. */
+function changeOwn(user, change) {
   return withTransaction(async (session) => {
+    // One change at a time per student. Uploading a marksheet takes the same lock.
+    await User.updateOne({ _id: user._id }, { $inc: { __v: 1 } }, { session, timestamps: false });
     const record = (await AcademicRecord.findOne({ studentId: user._id }).session(session)) ?? new AcademicRecord({ studentId: user._id });
-    if (record.semesters.length) data = { ...data, cgpa: record.semesters.at(-1).cgpa };
-    if (MARKS.some((key) => key in data && data[key] !== record[key])) record.verifiedAt = null;
-    record.set(data);
+    await change(record, session);
+    const percentOf = (level) => record.educations.find((e) => e.level === level)?.percentage;
+    record.set({ tenthPercent: percentOf('tenth') ?? record.tenthPercent, twelfthPercent: percentOf('twelfth') ?? record.twelfthPercent });
+    if (['semesters', 'educations', 'gaps', ...MARKS].some((key) => record.isModified(key))) record.verifiedAt = null;
     await record.save({ session });
     return present(record);
   });
 }
 
-export function saveSemesters({ currentSemester, semesters }, user) {
-  return withTransaction(async (session) => {
-    const record = (await AcademicRecord.findOne({ studentId: user._id }).session(session)) ?? new AcademicRecord({ studentId: user._id });
-    record.set({ currentSemester, semesters, ...(semesters.length && { cgpa: semesters.at(-1).cgpa }) });
-    if (record.isModified('semesters') || record.isModified('cgpa')) record.verifiedAt = null;
-    await record.save({ session });
-    return present(record);
-  });
+export const saveOwnMarks = (data, user) => changeOwn(user, (record) => record.set({ ...data, ...fromLastSemester(record.semesters) }));
+
+// Before the first results there is nothing to have a backlog in.
+export const saveCourse = (data, user) => changeOwn(user, (record) => record.set({ ...data, ...(data.semesters.length ? fromLastSemester(data.semesters) : { activeBacklogs: record.activeBacklogs ?? 0 }) }));
+
+const MOST = 10;
+/** Updates the entry with this id, or adds a new one. */
+function putEntry(list, { _id, ...data }, label) {
+  if (_id) {
+    const entry = list.id(_id);
+    if (!entry) throw notFound(label);
+    entry.set(data);
+  } else {
+    if (list.length >= MOST) throw conflict(`You can add ${MOST} at most`);
+    list.push(data);
+  }
 }
+
+export const saveEducation = (data, user) => changeOwn(user, (record) => {
+  const existing = data._id && record.educations.id(data._id);
+  // Class 10 and class 12 are there once each, and stay what they are.
+  const same = data.level === 'other' ? null : record.educations.find((e) => e.level === data.level);
+  if (existing && existing.level !== data.level) throw badRequest('This entry cannot change its level');
+  const percentage = data.scoreType === 'Marks' && data.obtained !== null ? Math.round((data.obtained / data.total) * 10000) / 100 : data.percentage;
+  const scores = data.scoreType === 'Percentage' ? { obtained: null, total: null } : {};
+  putEntry(record.educations, { ...data, ...scores, percentage, _id: data._id ?? same?._id }, 'Education');
+});
+
+export const removeEducation = (id, user) => changeOwn(user, async (record, session) => {
+  const entry = record.educations.id(id);
+  if (!entry) throw notFound('Education');
+  if (entry.level !== 'other') throw badRequest('Class 10 and class 12 cannot be removed');
+  entry.deleteOne();
+  await StudentFile.deleteMany({ studentId: user._id, educationId: id }, { session });
+});
+
+export const saveGap = (data, user) => changeOwn(user, (record) => putEntry(record.gaps, data, 'Gap'));
+
+export const removeGap = (id, user) => changeOwn(user, (record) => {
+  const entry = record.gaps.id(id);
+  if (!entry) throw notFound('Gap');
+  entry.deleteOne();
+});
 
 /** Students with their marks, for the placement cell to check. */
 export async function listStudents({ page, limit, search, show }) {

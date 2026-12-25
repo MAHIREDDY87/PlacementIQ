@@ -7,6 +7,10 @@ const studentFileSchema = new mongoose.Schema(
   {
     studentId: { type: mongoose.Schema.Types.ObjectId, ref: 'User', required: true },
     kind: { type: String, enum: Object.keys(STUDENT_FILE_KINDS), required: true },
+    // Set on a B.Tech grade sheet that belongs to one semester.
+    semester: { type: Number, min: 1, max: 10, default: null },
+    // Set on the marksheet of an education other than class 10 and 12.
+    educationId: { type: mongoose.Schema.Types.ObjectId, default: null },
     title: { type: String, required: true, trim: true, maxlength: 120 },
     fileName: { type: String, required: true, maxlength: 150 },
     contentType: { type: String, required: true },

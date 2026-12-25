@@ -15,8 +15,9 @@ export const env = {
   mongoUri: process.env.MONGODB_URI,
   jwtSecret: process.env.JWT_SECRET || (isTest ? 'test-secret-that-is-at-least-32-characters' : ''),
   sessionHours: Number(process.env.SESSION_HOURS) || 12,
-  clientOrigins: list(process.env.CLIENT_ORIGIN || 'http://localhost:5173'),
+  clientOrigins: list(process.env.CLIENT_ORIGIN || process.env.RENDER_EXTERNAL_URL || 'http://localhost:5173'),
   allowedEmailDomains: list(process.env.ALLOWED_EMAIL_DOMAINS).map((d) => d.toLowerCase()),
+  serveFrontend: process.env.SERVE_FRONTEND === 'true',
   trustProxy: Number(process.env.TRUST_PROXY) || 0,
 };
 

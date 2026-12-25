@@ -1,6 +1,5 @@
 import { useState } from 'react';
 import { toast } from 'sonner';
-import { PlainTable } from '../../components/analytics/Charts.jsx';
 import { Avatar } from '../../components/common/Avatar.jsx';
 import { Button } from '../../components/common/Button.jsx';
 import { DataTable, Pagination } from '../../components/common/DataTable.jsx';
@@ -8,6 +7,8 @@ import { FilterSelect, SearchInput, Textarea } from '../../components/common/Fie
 import { ConfirmDialog, Modal } from '../../components/common/Modal.jsx';
 import { DefinitionList, FilterBar } from '../../components/common/Page.jsx';
 import { EmptyState } from '../../components/common/States.jsx';
+import { ordinal, ScoresTable } from '../../components/files/CourseCard.jsx';
+import { scoresOf, titleOf } from '../../components/files/Educations.jsx';
 import { FileList } from '../../components/files/FileSection.jsx';
 import { useApi } from '../../hooks/useApi.js';
 import { useFilters } from '../../hooks/useFilters.js';
@@ -32,17 +33,37 @@ function StudentDialog({ student, onClose, onSaved }) {
   };
   if (removing) return <ConfirmDialog title="Remove the check?" confirmLabel="Remove check" onClose={onClose} onConfirm={() => save({ verified: false }, 'Check removed')}>The marks will show as not checked.</ConfirmDialog>;
   return (
-    <Modal title={student.name} description={`${student.department}, ${student.graduationYear ?? 'year not set'}`} onClose={onClose}>
+    <Modal title={student.name} description={`${student.department}, ${student.graduationYear ?? 'year not set'}`} size="lg" onClose={onClose}>
       <div className="space-y-5">
         <DefinitionList items={[
           ['CGPA', shown(marks?.cgpa)], ['Active backlogs', shown(marks?.activeBacklogs)], ['Class 10', shown(marks?.tenthPercent, '%')], ['Class 12 or diploma', shown(marks?.twelfthPercent, '%')],
+          ['Program', marks?.program || 'Not filled in'], ['Branch', marks?.branch || 'Not filled in'], ['Roll number', marks?.rollNumber || 'Not filled in'], ['Current semester', marks?.currentSemester ? ordinal(marks.currentSemester) : 'Not filled in'],
           ['Phone', marks?.phone || 'Not filled in'],
           ['Marks checked', marks?.verifiedAt ? date(marks.verifiedAt) : 'Not yet'],
         ]} />
         {marks?.semesters?.length > 0 && (
           <div>
-            <h3 className="mb-1 font-bold">Semester results</h3>
-            <PlainTable caption="Semester results" headers={['Semester', 'SGPA', 'CGPA']} rows={marks.semesters.map((s, i) => [i + 1, s.sgpa, s.cgpa])} />
+            <h3 className="mb-2 font-bold">Semester wise scores</h3>
+            <ScoresTable semesters={marks.semesters} count={marks.semesters.length} files={files} />
+          </div>
+        )}
+        {marks?.educations?.length > 0 && (
+          <div>
+            <h3 className="mb-2 font-bold">Previous educations</h3>
+            <ul className="divide-y divide-line">
+              {marks.educations.map((e) => (
+                <li key={e._id} className="flex flex-wrap justify-between gap-x-6 gap-y-1 py-2.5">
+                  <span className="min-w-0"><span className="font-semibold">{titleOf(e)}</span> {e.endYear && `${e.startYear} - ${e.endYear}`}<span className="block text-sm text-ink-2">{[e.institution, e.board, e.educationType].filter(Boolean).join(', ')}</span></span>
+                  <span className="font-medium">{scoresOf(e).map(([value, unit]) => (unit === '%' ? `${value}%` : `${value} ${unit === 'MARKS' ? 'marks' : unit}`)).join(', ') || 'Marks not filled in'}</span>
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
+        {marks?.gaps?.length > 0 && (
+          <div>
+            <h3 className="mb-2 font-bold">Education gaps</h3>
+            <ul className="space-y-1">{marks.gaps.map((g) => <li key={g._id}><span className="font-semibold">{g.startYear} - {g.endYear}</span> {g.reason}</li>)}</ul>
           </div>
         )}
         <div>

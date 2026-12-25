@@ -36,4 +36,4 @@ async function squarePhoto(file, side = 480) {
 
 export const fileSize = (bytes) => (bytes < 1024 * 1024 ? `${Math.max(1, Math.round(bytes / 1024))} KB` : `${(bytes / 1024 / 1024).toFixed(1)} MB`);
 export const fileKind = (contentType) => (contentType === 'application/pdf' ? 'PDF' : 'Word');
-export const FILE_LABELS = { resume: 'Resume', internship: 'Internship', project: 'Project', tenth: 'Class 10 marks', twelfth: 'Class 12 or diploma marks', btech: 'B.Tech marks' };
+export const FILE_LABELS = { resume: 'Resume', internship: 'Internship', project: 'Project', tenth: 'Class 10 marks', twelfth: 'Class 12 or diploma marks', btech: 'B.Tech marks', education: 'Marksheet' };
