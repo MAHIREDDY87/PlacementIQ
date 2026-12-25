@@ -129,7 +129,8 @@ function seasonFacts(facts, placementYear) {
 
 // Narrowing. filters: month (2025-11), until (Date), department, category, roleId, company, status, offerStatus, basis
 
-const inTime = (date, { month, until }) => (!month || monthOf(date) === month) && (!until || new Date(date) <= until);
+const inRange = (month, range) => !range || (month >= range[0] && month <= range[1]);
+const inTime = (date, { month, range, until }) => (!month || monthOf(date) === month) && inRange(monthOf(date), range) && (!until || new Date(date) <= until);
 const isCompany = (company, filters) =>
   (!filters.company || company.normalizedName === filters.company) && (!filters.verification || (company.verification ?? 'Unverified') === filters.verification)
   && (!filters.only || filters.only.has(company));
@@ -223,7 +224,7 @@ function measure(facts, filters = {}, viewer = {}) {
   const stated = openings.filter((o) => (o.vacancies ?? null) !== null);
   const packages = packageFigures(facts, filters, viewer);
   const applications = facts.applications.filter((a) =>
-    (!filters.month || localMonth(a.createdAt) === filters.month) && (!filters.until || a.createdAt <= filters.until) && isCompany(a.company, filters)
+    (!filters.month || localMonth(a.createdAt) === filters.month) && inRange(localMonth(a.createdAt), filters.range) && (!filters.until || a.createdAt <= filters.until) && isCompany(a.company, filters)
     && matchesPerson({ department: a.department, group: groupOf(a.department, facts.circuital), roleId: a.opening.roleId?._id }, filters));
   const inGroup = (group) => (recorded.selections ? sum(selections.filter((s) => s.group === group).map((s) => s.count)) : null);
   return {
@@ -524,6 +525,36 @@ export async function progress({ placementYear, on }, viewer) {
   return { placementYear, point, finished: point >= target.endDate, elapsed: Math.min(100, Math.round(((point - target.startDate) / span) * 100)), seasons: items, provenance: provenance(seasonFacts(all, placementYear)) };
 }
 
+// The same months of every season
+
+/**
+ * One period, such as December or August to December, in every season. While the current season is
+ * inside the period, earlier seasons can be cut at the same day, so a part is not set against a whole.
+ */
+export async function samePeriod({ from, to = from, sameDay }, viewer) {
+  const [all, seasons] = await Promise.all([loadFacts(), PlacementSeason.find().sort({ name: -1 }).lean()]);
+  const today = new Date(Math.floor((Date.now() + IST) / 864e5) * 864e5);
+  const running = seasons.find((s) => s.startDate <= today && today <= new Date(+s.endDate + 864e5 - 1));
+  const rangeOf = (season) => [slotOf(season.name, season, from), slotOf(season.name, season, to)];
+  if (seasons.some((s) => rangeOf(s)[0] > rangeOf(s)[1])) throw badRequest('The last month must come after the first within a season', [{ field: 'to', message: 'Choose a later month' }]);
+  const inside = Boolean(running) && inRange(thisMonth(), rangeOf(running));
+  const startYear = (name) => Number(name.slice(0, 4));
+  return {
+    from, to, today, canCut: inside, cut: inside && sameDay,
+    seasons: seasons.map((season) => {
+      const facts = seasonFacts(all, season.name);
+      const range = rangeOf(season);
+      const until = inside && sameDay ? shiftYears(today, startYear(season.name) - startYear(running.name)) : undefined;
+      const upcoming = range[0] > thisMonth();
+      const filters = { range, until };
+      return {
+        placementYear: season.name, isRunning: season === running, from: range[0], to: range[1], until: until ?? null, upcoming,
+        figures: upcoming ? null : measure(facts, filters, viewer), companies: upcoming ? [] : companyRows(facts, filters), provenance: provenance(facts, filters),
+      };
+    }),
+  };
+}
+
 // Timeline
 
 const ASSESSMENTS = ['Online test', 'Resume screening', 'Group discussion'];
@@ -559,7 +590,7 @@ const sourceOf = (c) => ({ type: c.sourceType ?? 'Not recorded', name: c.sourceN
 function companyRows(facts, filters) {
   const jobs = pickOpenings(facts, ['circuital', 'nonCircuital'].includes(filters.category) ? filters : { ...filters, category: undefined });
   // Selections of these companies whenever they were made, for the same department or role.
-  const selections = pickSelections(facts, { ...filters, month: undefined, until: undefined });
+  const selections = pickSelections(facts, { ...filters, month: undefined, range: undefined, until: undefined });
   return pickCompanies(facts, filters).sort((a, b) => a.visitDate - b.visitDate || a.name.localeCompare(b.name)).map((c) => ({
     _id: c._id, name: c.name, logo: c.logo, visitDate: c.visitDate, placementYear: c.placementYear, status: c.recruitmentStatus,
     verification: c.verification ?? 'Unverified', source: sourceOf(c), updatedAt: c.updatedAt,

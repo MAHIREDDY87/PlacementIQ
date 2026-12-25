@@ -68,6 +68,17 @@ export const DEFAULT_CIRCUITAL = [
   'Instrumentation and Control Engineering', 'Internet of Things', 'Mathematics and Computing',
 ];
 
+/** Files a student can upload, and how many of each. A kind that allows one is replaced by the next upload. */
+export const STUDENT_FILE_KINDS = {
+  resume: { label: 'Resume', max: 5 },
+  internship: { label: 'Internship', max: 10 },
+  project: { label: 'Project', max: 10 },
+  tenth: { label: 'Class 10 marks', max: 1 },
+  twelfth: { label: 'Class 12 or diploma marks', max: 1 },
+  btech: { label: 'B.Tech marks', max: 10 },
+};
+export const MARK_KINDS = ['tenth', 'twelfth', 'btech'];
+
 /** Where a company record came from, and whether the placement cell has checked it. */
 export const SOURCE_TYPES = ['Placement cell', 'Imported sheet', 'Official report', 'Company', 'Student report', 'Other'];
 export const RECORD_VERIFICATION = ['Verified', 'Pending verification', 'Unverified'];

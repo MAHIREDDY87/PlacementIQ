@@ -12,7 +12,8 @@ const Dashboard = lazy(() => import('./pages/Dashboard.jsx'));
 const Openings = lazy(() => import('./pages/Openings.jsx'));
 const OpeningDetail = lazy(() => import('./pages/OpeningDetail.jsx'));
 const Journey = lazy(() => import('./pages/Journey.jsx'));
-const CareerCard = lazy(() => import('./pages/CareerCard.jsx'));
+const Documents = lazy(() => import('./pages/Documents.jsx'));
+const Marks = lazy(() => import('./pages/Marks.jsx'));
 const Planner = lazy(() => import('./pages/Planner.jsx'));
 const Bulletin = lazy(() => import('./pages/Bulletin.jsx'));
 const Diaries = lazy(() => import('./pages/Diaries.jsx'));
@@ -32,6 +33,7 @@ const Timeline = lazy(() => import('./pages/insights/Timeline.jsx'));
 const Progress = lazy(() => import('./pages/insights/Progress.jsx'));
 const Categories = lazy(() => import('./pages/insights/Categories.jsx'));
 const Opportunity = lazy(() => import('./pages/insights/Opportunity.jsx'));
+const SamePeriod = lazy(() => import('./pages/insights/SamePeriod.jsx'));
 const Records = lazy(() => import('./pages/insights/Records.jsx'));
 const Profile = lazy(() => import('./pages/Profile.jsx'));
 const AdminLayout = lazy(() => import('./pages/admin/AdminLayout.jsx'));
@@ -43,7 +45,7 @@ const AdminSubmissions = lazy(() => import('./pages/admin/AdminSubmissions.jsx')
 const AdminUsers = lazy(() => import('./pages/admin/AdminUsers.jsx'));
 const AdminImport = lazy(() => import('./pages/admin/AdminImport.jsx'));
 const AdminColleges = lazy(() => import('./pages/admin/AdminColleges.jsx'));
-const AdminCards = lazy(() => import('./pages/admin/AdminCards.jsx'));
+const AdminStudents = lazy(() => import('./pages/admin/AdminStudents.jsx'));
 const RoundBoard = lazy(() => import('./pages/admin/RoundBoard.jsx'));
 const AdminData = lazy(() => import('./pages/admin/AdminData.jsx'));
 const AdminAudit = lazy(() => import('./pages/admin/AdminAudit.jsx'));
@@ -93,7 +95,9 @@ export default function App() {
         <Route path="/openings/:id" element={<OpeningDetail />} />
         <Route element={<RequireStudent />}>
           <Route path="/journey" element={<Journey />} />
-          <Route path="/career-card" element={<CareerCard />} />
+          <Route path="/documents" element={<Documents />} />
+          <Route path="/marks" element={<Marks />} />
+          <Route path="/career-card" element={<Navigate to="/marks" replace />} />
         </Route>
         <Route path="/planner" element={<Planner />} />
         <Route path="/bulletin" element={<Bulletin />} />
@@ -112,6 +116,7 @@ export default function App() {
         <Route path="/history/compare" element={<Compare />} />
         <Route path="/history/timeline" element={<Timeline />} />
         <Route path="/history/progress" element={<Progress />} />
+        <Route path="/same-period" element={<SamePeriod />} />
         <Route path="/records" element={<Records />} />
         <Route path="/official-results" element={<OfficialResults />} />
         <Route path="/profile" element={<Profile />} />
@@ -125,7 +130,7 @@ export default function App() {
             <Route path="seasons" element={<AdminSeasons />} />
             <Route path="submissions" element={<AdminSubmissions />} />
             <Route path="users" element={<AdminUsers />} />
-            <Route path="cards" element={<AdminCards />} />
+            <Route path="students" element={<AdminStudents />} />
             <Route path="import" element={<AdminImport />} />
             <Route path="data" element={<AdminData />} />
             <Route path="audit" element={<AdminAudit />} />

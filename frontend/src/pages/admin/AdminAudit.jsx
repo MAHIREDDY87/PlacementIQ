@@ -9,7 +9,7 @@ import { useApi } from '../../hooks/useApi.js';
 import { useFilters } from '../../hooks/useFilters.js';
 import { dateTime } from '../../utils/format.js';
 
-const TYPES = { Company: 'Company', Role: 'Job role', CompanyRole: 'Company role', PlacementSeason: 'Season', PlacementResult: 'Placement result', StudentOffer: 'Student offer', User: 'Account', Submission: 'Submission', Setting: 'Settings', College: 'College', MonthlySnapshot: 'Closed month' };
+const TYPES = { Company: 'Company', Role: 'Job role', CompanyRole: 'Company role', PlacementSeason: 'Season', PlacementResult: 'Placement result', StudentOffer: 'Student offer', User: 'Account', Submission: 'Submission', Setting: 'Settings', College: 'College', MonthlySnapshot: 'Closed month', AcademicRecord: 'Student marks' };
 const VERBS = { create: 'Added', update: 'Updated', delete: 'Deleted', correct: 'Corrected', verify: 'Verified', publish: 'Published', unpublish: 'Unpublished', review: 'Reviewed', close: 'Closed', reclose: 'Closed again:', departmentGroups: 'Changed department groups of' };
 const IGNORED = ['_id', 'createdAt', 'updatedAt', 'normalizedName', 'normalizedJobTitle', 'normalizedAliases', 'isDemo', 'key', 'collegeId'];
 

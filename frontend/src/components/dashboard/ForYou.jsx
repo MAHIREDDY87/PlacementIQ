@@ -10,7 +10,6 @@ import { FilterBar, Panel, StatGroup } from '../common/Page.jsx';
 import { EmptyState, Loadable, Skeleton } from '../common/States.jsx';
 import { StatusBadge } from '../common/StatusBadge.jsx';
 import { CompanyListPanel } from './CompanyListPanel.jsx';
-import { OfficialSummary } from './OfficialSummary.jsx';
 
 const more = (to, label) => ({ to, label });
 const jobs = (list, detail) => list.map((o) => ({ id: o._id, to: `/openings/${o._id}`, name: o.title, logo: o.logo, detail: `${o.company}, ${detail(o)}`, value: <StatusBadge status={o.stage ?? o.fit} /> }));
@@ -33,7 +32,6 @@ export function ForYou({ department, onDepartment }) {
       <Loadable query={query} skeleton={<div className="space-y-5"><Skeleton className="h-40" /><Skeleton className="h-72" /></div>}>
         {(data) => <View data={data} seasonLabel={seasonLabel} placementYear={placementYear} />}
       </Loadable>
-      <OfficialSummary />
     </div>
   );
 }
@@ -52,8 +50,8 @@ function View({ data, seasonLabel, placementYear }) {
           { label: 'Companies', value: number(data.companies), hint: 'Coming, hiring or finished' },
           { label: 'Openings', value: number(data.openings), to: list },
           { label: 'Taking applications', value: number(data.openNowTotal), to: `${list}${list.includes('?') ? '&' : '?'}show=open` },
-          { label: 'You are eligible', value: number(e.Eligible), to: '/openings?show=eligible', help: 'Your department, CGPA, marks and backlogs from your Career Card, checked against each cutoff.' },
-          { label: 'Details needed', value: number(e['Details needed']), to: e['Details needed'] ? '/career-card' : undefined, hint: e['Details needed'] ? 'Complete your Career Card' : undefined },
+          { label: 'You are eligible', value: number(e.Eligible), to: '/openings?show=eligible', help: 'Your department, CGPA, marks and backlogs from My Marks, checked against each cutoff.' },
+          { label: 'Details needed', value: number(e['Details needed']), to: e['Details needed'] ? '/marks' : undefined, hint: e['Details needed'] ? 'Fill in your marks' : undefined },
           { label: 'Not eligible', value: number(e['Not eligible']) },
         ]} />
         <StatGroup title="Your applications" columns="sm:grid-cols-2" items={[

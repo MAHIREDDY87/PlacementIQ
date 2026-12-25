@@ -38,7 +38,7 @@ function FitPanel({ opening, onApply, onWithdraw }) {
         })}
       </ul>
       <div className="mt-5 space-y-3 print:hidden">
-        {!applied && needsCard && <Button to="/career-card" variant="secondary" className="w-full">Complete your Career Card</Button>}
+        {!applied && needsCard && <Button to="/marks" variant="secondary" className="w-full">Fill in your marks</Button>}
         {!applied && opening.open && fit.result === 'Eligible' && <Button className="w-full" onClick={onApply}>Apply</Button>}
         {application?.stage === 'Applied' && <Button variant="secondary" className="w-full" onClick={onWithdraw}>Withdraw application</Button>}
         {!applied && opening.closedBecause && <p className="text-sm text-ink-2">{opening.closedBecause}.</p>}

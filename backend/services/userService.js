@@ -1,4 +1,4 @@
-import { Application, Bulletin, CareerCard, Diary, StudentOffer, Submission, User } from '../models/index.js';
+import { AcademicRecord, Application, Bulletin, Diary, StudentFile, StudentOffer, Submission, User } from '../models/index.js';
 import { ROLES } from '../config/constants.js';
 import { withTransaction } from '../config/db.js';
 import { currentCollege } from '../config/tenant.js';
@@ -68,7 +68,7 @@ export function deleteUser(id, actor) {
       throw conflict('This student has placement offers. Deactivate the account instead to keep the record.');
     }
     await Submission.deleteMany({ submittedBy: id }, { session });
-    for (const [model, field] of [[Application, 'studentId'], [CareerCard, 'studentId'], [Diary, 'authorId']]) {
+    for (const [model, field] of [[Application, 'studentId'], [AcademicRecord, 'studentId'], [StudentFile, 'studentId'], [Diary, 'authorId']]) {
       await model.deleteMany({ [field]: id }, { session });
     }
     await Bulletin.updateMany({ 'votes.studentId': id }, { $pull: { votes: { studentId: id } } }, { session });

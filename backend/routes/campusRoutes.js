@@ -1,19 +1,13 @@
 import { Router } from 'express';
-import { ROLES } from '../config/constants.js';
 import { requireAdmin } from '../middleware/auth.js';
 import { validate } from '../middleware/validate.js';
 import * as bulletins from '../services/bulletinService.js';
-import * as cards from '../services/careerCardService.js';
 import * as diaries from '../services/diaryService.js';
 import * as openings from '../services/openingService.js';
-import { forbidden } from '../utils/AppError.js';
 import * as schema from '../validators/campusValidators.js';
 import { idParams, seasonQuery } from '../validators/common.js';
+import { requireStudent } from './fileRoutes.js';
 
-const requireStudent = (req, res, next) => {
-  if (req.user.role !== ROLES.STUDENT) throw forbidden('This is for student accounts');
-  next();
-};
 const id = (req) => req.valid.params.id;
 const byId = validate({ params: idParams });
 const withBody = (body) => validate({ params: idParams, body });
@@ -31,12 +25,6 @@ export const openingRoutes = Router()
   .get('/:id/applicants.csv', requireAdmin, byId, async (req, res) => res.attachment('placementiq-applicants.csv').type('text/csv').send(await openings.applicantsCsv(id(req))))
   .post('/:id/applicants', requireAdmin, withBody(schema.addApplicantBody), async (req, res) => res.status(201).json(await openings.addApplicant(id(req), req.valid.body, req.user)))
   .put('/:id/applicants', requireAdmin, withBody(schema.applicantsBody), async (req, res) => res.json(await openings.updateApplicants(id(req), req.valid.body, req.user)));
-
-export const careerCardRoutes = Router()
-  .get('/mine', requireStudent, async (req, res) => res.json(await cards.getOwnCard(req.user)))
-  .put('/mine', requireStudent, validate({ body: schema.careerCardBody }), async (req, res) => res.json(await cards.saveOwnCard(req.valid.body, req.user)))
-  .get('/', requireAdmin, validate({ query: schema.listCardsQuery }), async (req, res) => res.json(await cards.listCards(req.valid.query)))
-  .put('/:id', requireAdmin, withBody(schema.reviewCardBody), async (req, res) => res.json(await cards.reviewCard(id(req), req.valid.body, req.user)));
 
 export const bulletinRoutes = Router()
   .get('/', validate({ query: schema.pageQuery }), async (req, res) => res.json(await bulletins.listBulletins(req.valid.query, req.user)))

@@ -23,6 +23,7 @@ export async function publicUser(user) {
     college: { id: String(user.collegeId), name: college?.name ?? '', isDemo: Boolean(college?.isDemo) },
     department: user.department ?? null,
     graduationYear: user.graduationYear ?? null,
+    photoAt: user.photoAt ?? null,
     createdAt: user.createdAt,
   };
 }

@@ -1,12 +1,12 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { StudentOffer } from '../models/index.js';
 import { checkFit, deadlinePassed } from '../utils/eligibility.js';
-import { addCompany, addOffer, addRole, addSeason, CSE, ECE, getJson, inCollege, link, makeUser, signIn, useApp } from './helpers.js';
+import { addCompany, addOffer, addRole, addSeason, CSE, ECE, getJson, inCollege, link, makeUser, signIn, upload, useApp } from './helpers.js';
 
 const ctx = useApp();
 let admin; let student; let role; let company;
-const card = (extra = {}) => ({ cgpa: 8, activeBacklogs: 0, tenthPercent: 90, twelfthPercent: 85, resumes: [{ label: 'Main', url: 'https://example.com/r.pdf' }], ...extra });
-const saveCard = (agent, extra) => agent.put('/api/career-cards/mine').send(card(extra)).expect(200);
+const card = (extra = {}) => ({ cgpa: 8, activeBacklogs: 0, tenthPercent: 90, twelfthPercent: 85, ...extra });
+const saveCard = (agent, extra) => agent.put('/api/marks/mine').send(card(extra)).expect(200);
 const open = (extra = {}, owner = company) => link(admin, owner, role, { acceptsApplications: true, package: 12, ...extra });
 const message = async (req, status) => (await req.expect(status)).body.message;
 
@@ -73,14 +73,15 @@ describe('openings', () => {
   it('checks everything again when a student applies', async () => {
     const { _id, questions } = await open({ minimumCGPA: 7, questions: [{ text: 'Relocate?', required: true }] });
     const apply = (body = {}) => student.post(`/api/openings/${_id}/apply`).send(body);
-    expect(await message(apply(), 409)).toMatch(/Career Card/);
+    expect(await message(apply(), 409)).toMatch(/marks first/);
     await saveCard(student, { cgpa: 6 });
     expect(await message(apply(), 409)).toMatch(/cgpa/);
     await saveCard(student);
     expect(await message(apply(), 400)).toMatch(/Relocate/);
     const answers = [{ questionId: questions[0]._id, answer: 'Yes' }];
-    await apply({ answers, resumeUrl: 'https://elsewhere.com/x' }).expect(400);
-    await apply({ answers, resumeUrl: 'https://example.com/r.pdf' }).expect(201);
+    await apply({ answers, resumeId: String(ctx.studentUser._id) }).expect(400);
+    const resume = await upload(student, 'resume').expect(201).then((r) => r.body);
+    await apply({ answers, resumeId: resume._id }).expect(201);
     expect(await message(apply({ answers }), 409)).toMatch(/already applied/);
     await student.post(`/api/openings/${_id}/withdraw`).expect(200);
     await apply({ answers }).expect(201);
@@ -162,19 +163,19 @@ describe('round board', () => {
   });
 });
 
-describe('career card', () => {
+describe('marks', () => {
   it('loses its check when a mark changes, and a hold stops applications', async () => {
     await saveCard(student);
     const id = String(ctx.studentUser._id);
-    await admin.put(`/api/career-cards/${id}`).send({ verified: true }).expect(200);
-    expect((await student.put('/api/career-cards/mine').send({ about: 'Hello' })).body.verifiedAt).toBeTruthy();
+    await admin.put(`/api/marks/${id}`).send({ verified: true }).expect(200);
+    expect((await student.put('/api/marks/mine').send({ phone: '98765 43210' })).body.verifiedAt).toBeTruthy();
     expect((await saveCard(student, { cgpa: 9 })).body.verifiedAt).toBeNull();
-    expect((await student.put('/api/career-cards/mine').send({ verifiedAt: '2025-01-01', hold: '' })).body.verifiedAt).toBeNull();
-    await admin.put(`/api/career-cards/${id}`).send({ hold: 'Missed two rounds' }).expect(200);
+    expect((await student.put('/api/marks/mine').send({ verifiedAt: '2025-01-01', hold: '' })).body.verifiedAt).toBeNull();
+    await admin.put(`/api/marks/${id}`).send({ hold: 'Missed two rounds' }).expect(200);
     const { _id } = await open();
     expect((await getJson(student, `/api/openings/${_id}`)).fit.result).toBe('Not eligible');
-    expect((await getJson(admin, '/api/career-cards?show=hold')).items.map((u) => u.name)).toEqual(['Student']);
-    await student.get('/api/career-cards').expect(403);
+    expect((await getJson(admin, '/api/marks?show=hold')).items.map((u) => u.name)).toEqual(['Student']);
+    await student.get('/api/marks').expect(403);
   });
 });
 

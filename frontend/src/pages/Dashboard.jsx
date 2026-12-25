@@ -5,7 +5,6 @@ import { EmptyState, Loadable, Skeleton } from '../components/common/States.jsx'
 import { StatusBadge } from '../components/common/StatusBadge.jsx';
 import { CompanyListPanel } from '../components/dashboard/CompanyListPanel.jsx';
 import { ForYou } from '../components/dashboard/ForYou.jsx';
-import { OfficialSummary } from '../components/dashboard/OfficialSummary.jsx';
 import { PipelineStrip } from '../components/dashboard/PipelineStrip.jsx';
 import { useAuth } from '../context/AuthContext.jsx';
 import { useSeason } from '../context/SeasonContext.jsx';
@@ -43,11 +42,9 @@ function Campus() {
   const started = query.data?.stats.totalDrives > 0;
   return (
       <div className="space-y-5">
-        {query.data && !started && <OfficialSummary />}
         <Loadable query={query} skeleton={<div className="space-y-5"><Skeleton className="h-44" /><Skeleton className="h-52" /><Skeleton className="h-80" /></div>}>
           {(data) => (started ? <SeasonView data={data} seasonLabel={seasonLabel} /> : <NothingYet seasonLabel={seasonLabel} />)}
         </Loadable>
-        {started && <OfficialSummary />}
         <Loadable query={years}>
           {({ items }) => started && (
             <ChartCard title="Season by season" description="The same definitions are used for every season." table={{ headers: ['Season', ...SEASON_METRICS.map((m) => m.label)], rows: items.map((s) => [s.season, ...SEASON_METRICS.map((m) => (m.format ? m.format(s[m.key]) : number(s[m.key])))]) }}>

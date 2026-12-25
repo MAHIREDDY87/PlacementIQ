@@ -2,7 +2,7 @@ import { Outlet } from 'react-router-dom';
 import { PageHeader, TabLinks } from '../../components/common/Page.jsx';
 import { useAuth } from '../../context/AuthContext.jsx';
 
-const TABS = [['results', 'Results'], ['offers', 'Student offers'], ['cards', 'Career Cards'], ['seasons', 'Seasons'], ['import', 'Import'], ['data', 'Data quality'], ['submissions', 'Submissions'], ['users', 'Accounts'], ['audit', 'Audit history']];
+const TABS = [['results', 'Results'], ['offers', 'Student offers'], ['students', 'Student files'], ['seasons', 'Seasons'], ['import', 'Import'], ['data', 'Data quality'], ['submissions', 'Submissions'], ['users', 'Accounts'], ['audit', 'Audit history']];
 
 export default function AdminLayout() {
   const { user } = useAuth();

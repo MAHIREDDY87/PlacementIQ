@@ -37,13 +37,13 @@ function Rows({ caption, first, years, rows }) {
 }
 
 /** The college's own yearly reports for the two seasons. Kept apart, because they count differently. */
-export function OfficialComparison({ reports, years }) {
+export function OfficialComparison({ reports, years, title = 'Officially published results' }) {
   const pair = years.map((y) => reports.find((r) => r.placementYear === y));
   const [programme, setProgramme] = useState('');
   if (years[0] === years[1] || !pair.some(Boolean)) return null;
   if (!pair.every(Boolean) || pair[0].kind !== pair[1].kind) {
     const known = pair.find(Boolean);
-    return <Panel title="Officially published results"><p className="text-ink-2">Only {known.placementYear} has a comparable official report. <Link className="font-semibold text-brand hover:underline" to="/official-results">See official results</Link></p></Panel>;
+    return <Panel title={title}><p className="text-ink-2">Only {known.placementYear} has a comparable official report. <Link className="font-semibold text-brand hover:underline" to="/official-results">See official results</Link></p></Panel>;
   }
   const totals = pair.map(totalsOf);
   const nirf = pair[0].kind === 'nirf';
@@ -52,7 +52,7 @@ export function OfficialComparison({ reports, years }) {
   const courses = nirf ? [] : pair.map((r) => r.courses.filter((c) => c.programme === shown));
   const names = nirf ? [] : [...new Map(courses.flat().map((c) => [key(c.name), c.name]))].sort((x, y) => x[1].localeCompare(y[1]));
   return (
-    <Panel title="Officially published results" description={nirf ? `${mainProgramme(pair[1].programmes).name}, from the forms your college filed for NIRF. Yearly totals only.` : 'From your college’s yearly placement reports. Yearly totals only, counted by the college’s own rules, so they are kept apart from the figures above.'}>
+    <Panel title={title} description={nirf ? `${mainProgramme(pair[1].programmes).name}, from the forms your college filed for NIRF. Yearly totals only.` : 'From your college’s yearly placement reports. Yearly totals only, counted by the college’s own rules.'}>
       <Rows caption="Official results compared" first="Measure" years={years} rows={ROWS.filter(([k]) => totals.some((t) => t[k] !== undefined)).map(([k, label, format, points]) => ({ label, format, points, values: totals.map((t) => t[k] ?? null) }))} />
       {names.length > 0 && (
         <div className="mt-6">

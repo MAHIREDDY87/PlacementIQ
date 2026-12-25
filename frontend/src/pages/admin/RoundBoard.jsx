@@ -9,6 +9,7 @@ import { FormActions, Modal } from '../../components/common/Modal.jsx';
 import { FilterBar, PageHeader } from '../../components/common/Page.jsx';
 import { EmptyState, ErrorState } from '../../components/common/States.jsx';
 import { StatusBadge } from '../../components/common/StatusBadge.jsx';
+import { DownloadButton } from '../../components/files/FileSection.jsx';
 import { useApi } from '../../hooks/useApi.js';
 import { api, downloadFrom, errorMessage } from '../../services/api.js';
 import { plural, shortDepartment } from '../../utils/format.js';
@@ -93,7 +94,7 @@ export default function RoundBoard() {
     { key: 'name', header: 'Student', className: 'min-w-48', cell: (a) => <><span className="font-semibold">{a.student.name}</span><span className="block text-sm text-ink-3">{a.student.email}{a.addedBy && ', added by the placement cell'}</span></> },
     { key: 'department', header: 'Department', cell: (a) => shortDepartment(a.student.department) },
     { key: 'cgpa', header: 'CGPA', align: 'right', cell: (a) => (a.card?.cgpa == null ? '–' : <>{a.card.cgpa}{!a.card.verified && <span className="block text-sm text-ink-3">not checked</span>}</>) },
-    { key: 'resume', header: 'Resume', cell: (a) => (a.resumeUrl ? <a href={a.resumeUrl} target="_blank" rel="noreferrer" className="font-semibold text-brand hover:underline">Open</a> : '–') },
+    { key: 'resume', header: 'Resume', cell: (a) => (a.resumeId ? <DownloadButton file={a.resumeId} /> : a.resumeUrl ? <a href={a.resumeUrl} target="_blank" rel="noreferrer" className="font-semibold text-brand hover:underline">Open</a> : '–') },
     { key: 'stage', header: 'Stage', cell: (a) => <><StatusBadge status={a.stage} />{a.currentRound && <span className="mt-1 block text-sm text-ink-2">{roundName(a.currentRound)}</span>}</> },
     { key: 'attendance', header: 'Attendance', className: 'text-sm', cell: (a) => a.rounds.filter((r) => r.attendance).map((r) => <span key={r.roundId} className={`block ${r.attendance === 'Absent' ? 'text-bad' : ''}`}>{roundName(r.roundId)}: {r.attendance.toLowerCase()}</span>) },
   ];

@@ -52,6 +52,7 @@ export function AuthProvider({ children }) {
       async openCollege(collegeId) {
         setUser((await api.put('/colleges/open', { collegeId })).data.user);
       },
+      updateUser: setUser,
       async logout() {
         await api.post('/auth/logout');
         setUser(null);

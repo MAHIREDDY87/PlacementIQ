@@ -23,13 +23,17 @@ A placement platform for colleges. Each college has its own private space, chose
 | --- | --- |
 | Openings | Every job companies brought: eligible branches, cutoffs, package, deadline, and whether you qualify. Each has a description page with pay, rounds, documents and a rule-by-rule answer to "Can I apply?" |
 | My Journey | A student's applications, round by round |
-| Career Card | A student's marks, resume links, projects and work. The placement cell checks the marks. Prints as a one-page resume |
+| My Documents | A student's resumes, internships and projects, uploaded and downloaded as PDF or Word files. The primary resume is offered first when applying |
+| My Marks | Class 10, Class 12 and B.Tech marks with their marksheets. The placement cell checks them |
+| Profile | Account details, a photo and the password |
+| Placement Results | One year at a time: the college's official report, the change from the year before, and what the placement cell recorded |
 | Planner | Visits, deadlines and rounds on a calendar, with a file for Google Calendar or Outlook |
 | Bulletin | Messages and Quick Polls for everybody, some departments or batches, or one opening's applicants |
 | Round Diaries | Students' accounts of company rounds, shown after the placement cell approves them |
 | Round Board (admin) | Move applicants through rounds, mark attendance, select them (which adds their offers), export CSV |
 | Dashboard | Students start with their own department: open jobs, coming visits, next dates and their applications. A switch shows the whole campus. Figures link to the records behind them |
 | Placement History | Seasons side by side, month by month, a comparison of any two seasons or the same month in each, a timeline, and progress against earlier seasons on the same day |
+| Same Period | The same months in every season, such as last December and this December: companies onboarded and students selected, in total and from circuital and non-circuital branches |
 | Department Analytics | Departments, circuital and non-circuital, and the Opportunity index |
 | Records | The companies, openings, selections, departments and packages behind any figure, with filters, the counting method and the source |
 | Data quality (admin) | Check companies against their source, close finished months, choose which departments are circuital |
@@ -189,7 +193,7 @@ The newer figures (months, comparisons, categories, index, progress, timeline an
 **Decisions made where the requirements were open**
 
 - Role Analytics lists only jobs that companies brought, under their own titles. It can also group similar titles or kinds of work. When a college has no company records, it shows the sectors from the official report, if there is one.
-- A missing mark is never treated as zero: the student is asked to fill in their Career Card. Eligibility is checked again by the API when they apply.
+- A missing mark is never treated as zero: the student is asked to fill in My Marks. Eligibility is checked again by the API when they apply.
 - An opening takes applications only if the admin turned them on, the company is Upcoming or Registration Open, and the deadline day has not ended in India.
 - Offer rules look at one season and count verified offers that were not withdrawn or declined. An admin can add a student past every rule.
 - Selecting a student adds an unverified offer. It counts after an admin verifies it.
@@ -242,7 +246,8 @@ Every collection except `users`, `colleges` and `settings` is separated by `coll
 | `monthlysnapshots` | Figures of a month when it was closed | `collegeId + placementYear + month` |
 | `studentoffers` | Season is always copied from the company | `studentId + companyId` |
 | `applications` | One student's application, its rounds and answers | `openingId + studentId` |
-| `careercards` | Marks, resume links, projects, saved openings | `studentId` |
+| `careercards` | Marks and saved openings (model `AcademicRecord`) | `studentId` |
+| `studentfiles` | Uploaded PDF and Word files, up to 5 MB each. The content is never selected by default | |
 | `bulletins` | Messages, their audience and poll answers | |
 | `diaries` | Accounts of company rounds and their review | |
 | `submissions` | Student reports and their review | |
@@ -262,7 +267,9 @@ All paths start with `/api`. Everything except `/health`, `/meta`, register, log
 | Roles | `GET /roles`, `GET /roles/:id`, **A** `POST /roles`, `PUT /roles/:id`, `DELETE /roles/:id` |
 | Company roles | `GET /company-roles`, **A** `POST /company-roles`, `PUT /company-roles/:id`, `DELETE /company-roles/:id` |
 | Openings | `GET /openings`, `/openings/:id`, `/openings/journey`, `/openings/planner`, `/openings/for-you` (students), `POST /openings/:id/apply`, `/withdraw`, `PUT /openings/:id/saved`, **A** `GET /openings/:id/applicants`, `/applicants.csv`, `POST` and `PUT /openings/:id/applicants` |
-| Career Cards | `GET /career-cards/mine`, `PUT /career-cards/mine`, **A** `GET /career-cards`, `PUT /career-cards/:studentId` |
+| Marks | `GET /marks/mine`, `PUT /marks/mine`, **A** `GET /marks`, `PUT /marks/:studentId` |
+| Documents | `GET /documents/mine`, `POST /documents?kind=&title=&fileName=` with the file as the body (`application/octet-stream`), `GET /documents/:id/download`, `PUT /documents/:id/primary`, `DELETE /documents/:id` |
+| Photo | `PUT /profile/photo` with the picture as the body, `DELETE /profile/photo`, `GET /profile/photo/:userId` |
 | Bulletin | `GET /bulletins`, `/bulletins/unread`, `POST /bulletins/seen`, `/bulletins/:id/answer`, **A** `POST /bulletins`, `PUT /bulletins/:id`, `DELETE /bulletins/:id` |
 | Round Diaries | `GET /diaries`, `POST /diaries`, `DELETE /diaries/:id`, **A** `PUT /diaries/:id/review` |
 | Recruitment | `GET /recruitment`, **A** `PUT /recruitment/:companyId/status` |
@@ -270,7 +277,7 @@ All paths start with `/api`. Everything except `/health`, `/meta`, register, log
 | Results | `GET /placement-results`, `GET /placement-results/:companyId` (students: published only), **A** `POST /placement-results`, `PUT /placement-results/:id`, and `PUT /placement-results/:id/verify`, `/publish`, `/unpublish` |
 | Offers | `GET /student-offers/mine`, `PUT /student-offers/mine/:id`, **A** `GET /student-offers`, `POST /student-offers`, `PUT /student-offers/:id`, `DELETE /student-offers/:id` |
 | Analytics | `GET /analytics/dashboard`, `/roles`, `/roles/:roleId/companies`, `/monthly-visits`, `/placement-years`, `/overall-placement`, `/department-wise`, `/company-results` |
-| Insights | `GET /insights/monthly`, `/month`, `/compare`, `/categories`, `/opportunity`, `/progress`, `/timeline`, `/records`, `/grouping`, **A** `PUT /insights/grouping`, `POST /insights/close` |
+| Insights | `GET /insights/monthly`, `/month`, `/compare`, `/categories`, `/opportunity`, `/progress`, `/timeline`, `/same-period`, `/records`, `/grouping`, **A** `PUT /insights/grouping`, `POST /insights/close` |
 | CSV | `GET /exports/companies`, `/roles`, `/company-results`, `/overall`, `/departments`, `/history`, **A** `/offers` |
 | Official results | `GET /official-reports` |
 | Colleges (platform admin) | `GET /colleges`, `POST /colleges`, `PUT /colleges/:id`, `PUT /colleges/open` |
@@ -287,6 +294,7 @@ Errors look like `{ "message": "…", "details": [{ "field": "email", "message":
 - Permissions are checked in the API. Hiding pages in the frontend is only for convenience.
 - Every request is validated, MongoDB operators are refused, and writes from unknown origins are refused.
 - Login, registration and the whole API are rate limited.
+- Uploaded files are recognised by their content, not their name. Only the student and their own college's placement cell can download them, and always as an attachment.
 - Joining links for rounds are sent only to applicants, and poll answers are never shown with names.
 - Selections are grouped by company and department, never by student. Students do not see packages of a department with fewer than 3 offers on the insight pages.
 - Drafts, admin notes and other students' details are never sent to students. CSV cells that look like formulas are neutralised.
@@ -297,7 +305,7 @@ Errors look like `{ "message": "…", "details": [{ "field": "email", "message":
 cd backend && npm test
 ```
 
-The tests call the real API against a temporary MongoDB. They cover sign-in, every admin-only call, duplicates, role counting, the results workflow, seasons, percentages, salaries, departments, CSV files, paging, separation between colleges, eligibility and offer rules, applications and rounds, Career Cards, the bulletin, diaries, sheet import, the official reports, the migration and the seed.
+The tests call the real API against a temporary MongoDB. They cover sign-in, every admin-only call, duplicates, role counting, the results workflow, seasons, percentages, salaries, departments, CSV files, paging, separation between colleges, eligibility and offer rules, applications and rounds, marks, uploaded files and photos, the bulletin, diaries, sheet import, the official reports, the migration and the seed.
 
 ## Deployment
 

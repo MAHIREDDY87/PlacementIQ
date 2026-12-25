@@ -1,7 +1,7 @@
 import { APPLY_STATUSES, ROLES } from '../config/constants.js';
 import { withTransaction } from '../config/db.js';
 import { currentCollege } from '../config/tenant.js';
-import { Application, CareerCard, Company, CompanyRole, PlacementSeason, StudentOffer, User } from '../models/index.js';
+import { AcademicRecord, Application, Company, CompanyRole, PlacementSeason, StudentFile, StudentOffer, User } from '../models/index.js';
 import { badRequest, conflict, notFound } from '../utils/AppError.js';
 import { toCsv } from '../utils/csv.js';
 import { checkFit, deadlinePassed } from '../utils/eligibility.js';
@@ -9,6 +9,7 @@ import { normalize } from '../utils/text.js';
 import { audit } from './auditService.js';
 import { lockCompany } from './locks.js';
 import { createOfferIn } from './offerService.js';
+import { listFiles } from './studentFileService.js';
 
 const LIVE = ['Applied', 'In rounds'];
 /** Openings saved before these fields existed do not have them. */
@@ -21,7 +22,7 @@ const COMPANY_FIELDS = 'name logo website description companyType driveType visi
 /** Everything about the student that decides whether they may apply. */
 async function loadStudent(user, session = null) {
   const [card, offers, applications, seasons] = await Promise.all([
-    CareerCard.findOne({ studentId: user._id }).session(session).lean(),
+    AcademicRecord.findOne({ studentId: user._id }).session(session).lean(),
     StudentOffer.find({ studentId: user._id, verificationStatus: 'Verified', offerStatus: { $nin: ['Withdrawn', 'Declined'] } }).session(session).lean(),
     Application.find({ studentId: user._id }).session(session).lean(),
     PlacementSeason.find().select('name offerRules').session(session).lean(),
@@ -154,13 +155,13 @@ export async function getOpening(id, user) {
   const company = await Company.findById(opening.companyId).select(COMPANY_FIELDS).lean();
   const me = isStudent(user) ? await loadStudent(user) : null;
   const item = await present(opening, company, user, me, await applicationSeasons(me));
-  if (me) item.resumes = me.card?.resumes ?? [];
+  if (me) item.resumes = (await listFiles([user._id])).filter((f) => f.kind === 'resume');
   else await addApplicantCounts([item]);
   item.others = await CompanyRole.find({ companyId: company._id, _id: { $ne: id } }).select('originalJobTitle package').sort({ originalJobTitle: 1 }).lean();
   return item;
 }
 
-export function apply(id, { resumeUrl = '', answers = [] }, user) {
+export function apply(id, { resumeId = null, answers = [] }, user) {
   if (!isStudent(user)) throw badRequest('Only students can apply');
   return withTransaction(async (session) => {
     const found = await CompanyRole.findById(id).session(session).lean();
@@ -177,16 +178,16 @@ export function apply(id, { resumeUrl = '', answers = [] }, user) {
     const fit = fitFor(opening, company, me, await applicationSeasons(me));
     if (fit.result !== 'Eligible') {
       const reasons = fit.checks.filter((c) => c.state !== 'pass').map((c) => c.label.toLowerCase());
-      throw conflict(fit.result === 'Not eligible' ? `You do not meet the requirements: ${reasons.join(', ')}` : `Complete your Career Card first: ${reasons.join(', ')}`, fit.checks);
+      throw conflict(fit.result === 'Not eligible' ? `You do not meet the requirements: ${reasons.join(', ')}` : `Fill in your marks first: ${reasons.join(', ')}`, fit.checks);
     }
-    if (resumeUrl && !me.card?.resumes.some((r) => r.url === resumeUrl)) throw badRequest('Choose a resume from your Career Card');
+    if (resumeId && !(await StudentFile.exists({ _id: resumeId, studentId: user._id, kind: 'resume', removedAt: null }).session(session))) throw badRequest('Choose one of your own resumes');
     const given = new Map(answers.map((a) => [a.questionId, a.answer]));
     const missing = opening.questions.find((q) => q.required && !given.get(String(q._id)));
     if (missing) throw badRequest(`Answer the question "${missing.text}"`);
     const kept = opening.questions.filter((q) => given.get(String(q._id))).map((q) => ({ questionId: q._id, answer: given.get(String(q._id)) }));
     return Application.findOneAndUpdate(
       { openingId: opening._id, studentId: user._id },
-      { $set: { companyId: company._id, stage: 'Applied', currentRound: null, rounds: [], resumeUrl, answers: kept, addedBy: null } },
+      { $set: { companyId: company._id, stage: 'Applied', currentRound: null, rounds: [], resumeId, resumeUrl: '', answers: kept, addedBy: null } },
       { upsert: true, returnDocument: 'after', session, setDefaultsOnInsert: true },
     );
   });
@@ -201,7 +202,7 @@ export async function withdraw(id, user) {
 
 export async function setSaved(id, saved, user) {
   if (!(await CompanyRole.exists({ _id: id }))) throw notFound('Opening');
-  await CareerCard.findOneAndUpdate({ studentId: user._id }, { [saved ? '$addToSet' : '$pull']: { saved: id } }, { upsert: true, setDefaultsOnInsert: true });
+  await AcademicRecord.findOneAndUpdate({ studentId: user._id }, { [saved ? '$addToSet' : '$pull']: { saved: id } }, { upsert: true, setDefaultsOnInsert: true });
   return { saved };
 }
 
@@ -222,8 +223,8 @@ async function loadOpening(id, session = null) {
 
 export async function listApplicants(id) {
   await loadOpening(id);
-  const applications = await Application.find({ openingId: id }).sort({ createdAt: 1 }).populate('studentId', 'name email department graduationYear').select('-__v').lean();
-  const cards = await CareerCard.find({ studentId: { $in: applications.map((a) => a.studentId?._id) } }).lean();
+  const applications = await Application.find({ openingId: id }).sort({ createdAt: 1 }).populate('studentId', 'name email department graduationYear').populate('resumeId', 'title fileName').select('-__v').lean();
+  const cards = await AcademicRecord.find({ studentId: { $in: applications.map((a) => a.studentId?._id) } }).lean();
   return applications.filter((a) => a.studentId).map(({ studentId: student, ...a }) => {
     const card = cards.find((c) => c.studentId.equals(student._id));
     return { ...a, student, card: card ? { cgpa: card.cgpa, activeBacklogs: card.activeBacklogs, tenthPercent: card.tenthPercent, twelfthPercent: card.twelfthPercent, phone: card.phone, verified: Boolean(card.verifiedAt) } : null };
@@ -238,7 +239,7 @@ export async function applicantsCsv(id) {
     col('Name', (a) => a.student.name), col('Email', (a) => a.student.email), col('Phone', (a) => a.card?.phone), col('Department', (a) => a.student.department),
     col('Graduation year', (a) => a.student.graduationYear), col('CGPA', (a) => a.card?.cgpa), col('Active backlogs', (a) => a.card?.activeBacklogs),
     col('Class 10 %', (a) => a.card?.tenthPercent), col('Class 12 %', (a) => a.card?.twelfthPercent), col('Marks checked', (a) => (a.card?.verified ? 'Yes' : 'No')),
-    col('Resume', (a) => a.resumeUrl), col('Stage', (a) => a.stage), col('Applied on', (a) => a.createdAt),
+    col('Resume', (a) => a.resumeId?.fileName ?? a.resumeUrl), col('Stage', (a) => a.stage), col('Applied on', (a) => a.createdAt),
     ...opening.rounds.flatMap((r) => [col(`${r.name} attendance`, (a) => roundOf(a, r)?.attendance), col(`${r.name} outcome`, (a) => roundOf(a, r)?.outcome)]),
     ...opening.questions.map((q) => col(q.text, (a) => a.answers.find((x) => x.questionId.equals(q._id))?.answer)),
   ], applicants);

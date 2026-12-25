@@ -16,6 +16,8 @@ const applicationSchema = new mongoose.Schema(
       attendance: { type: String, enum: ['Present', 'Absent', null], default: null },
       outcome: { type: String, enum: ['Cleared', 'Not cleared', null], default: null },
     }],
+    resumeId: { type: mongoose.Schema.Types.ObjectId, ref: 'StudentFile', default: null },
+    // Links from before resumes were uploaded.
     resumeUrl: { type: String, default: '' },
     answers: [{ _id: false, questionId: { type: mongoose.Schema.Types.ObjectId, required: true }, answer: { type: String, maxlength: 2000 } }],
     // Set when the placement cell added the student, which skips the eligibility rules.
@@ -25,6 +27,7 @@ const applicationSchema = new mongoose.Schema(
 );
 
 applicationSchema.index({ openingId: 1, studentId: 1 }, { unique: true });
+applicationSchema.index({ resumeId: 1 }, { sparse: true });
 applicationSchema.index({ collegeId: 1, companyId: 1, stage: 1 });
 applicationSchema.plugin(collegeOwned);
 

@@ -1,6 +1,6 @@
 import crypto from 'node:crypto';
 import {
-  Application, AuditLog, Bulletin, CareerCard, College, Diary, Company, CompanyRole, MonthlySnapshot, PlacementResult, OfficialReport, PlacementSeason, Role, StudentOffer, Submission, User,
+  Application, AuditLog, Bulletin, AcademicRecord, College, Diary, Company, CompanyRole, MonthlySnapshot, PlacementResult, OfficialReport, PlacementSeason, Role, StudentFile, StudentOffer, Submission, User,
 } from '../models/index.js';
 import { STANDARD_ROLES } from '../config/standardRoles.js';
 import { runInCollege } from '../config/tenant.js';
@@ -33,7 +33,7 @@ export async function removeDemoData() {
   if (!college) return;
   await runInCollege(college._id, async () => {
     // Children first, so an interrupted run never leaves dangling references.
-    for (const model of [MonthlySnapshot, Application, CareerCard, Bulletin, Diary, StudentOffer, PlacementResult, CompanyRole, Submission, Company, PlacementSeason, OfficialReport, Role, AuditLog]) {
+    for (const model of [MonthlySnapshot, StudentFile, Application, AcademicRecord, Bulletin, Diary, StudentOffer, PlacementResult, CompanyRole, Submission, Company, PlacementSeason, OfficialReport, Role, AuditLog]) {
       await model.deleteMany({});
     }
   });

@@ -1,10 +1,11 @@
 import {
-  BarChart3, BookOpen, Briefcase, Building2, CalendarDays, CircleUser, FileUser, GraduationCap, History, LayoutDashboard, ListChecks, LogOut,
+  BarChart3, BookOpen, Briefcase, Building2, CalendarDays, CalendarRange, CircleUser, FileUser, FolderOpen, GraduationCap, History, LayoutDashboard, ListChecks, LogOut,
   Megaphone, Menu, PanelLeftClose, PanelLeftOpen, Route, ScrollText, ShieldCheck, Tags, Trophy, X,
 } from 'lucide-react';
 import { Suspense, useEffect, useState } from 'react';
 import { NavLink, Outlet, useLocation } from 'react-router-dom';
 import { toast } from 'sonner';
+import { Avatar } from '../components/common/Avatar.jsx';
 import { Button, IconButton } from '../components/common/Button.jsx';
 import { Skeleton } from '../components/common/States.jsx';
 import { useAuth } from '../context/AuthContext.jsx';
@@ -19,7 +20,8 @@ const NAV = [
     ['/dashboard', 'Dashboard', LayoutDashboard],
     ['/openings', 'Openings', Briefcase],
     ['/journey', 'My Journey', Route, 'student'],
-    ['/career-card', 'Career Card', FileUser, 'student'],
+    ['/documents', 'My Documents', FolderOpen, 'student'],
+    ['/marks', 'My Marks', FileUser, 'student'],
     ['/planner', 'Planner', CalendarDays],
     ['/bulletin', 'Bulletin', Megaphone],
     ['/diaries', 'Round Diaries', BookOpen],
@@ -33,6 +35,7 @@ const NAV = [
   [
     ['/results', 'Placement Results', Trophy],
     ['/departments', 'Department Analytics', GraduationCap],
+    ['/same-period', 'Same Period', CalendarRange],
     ['/history', 'Placement History', History],
     ['/official-results', 'Official Results', ScrollText],
   ],
@@ -143,7 +146,7 @@ export function AppLayout() {
               <span className="block truncate text-sm font-semibold">{user.name}</span>
               <span className="block text-sm text-ink-3">{user.role === 'admin' ? 'Placement admin' : 'Student'}</span>
             </span>
-            <span aria-hidden className="grid size-9 shrink-0 place-items-center rounded-full bg-brand font-bold text-white">{user.name.charAt(0).toUpperCase()}</span>
+            <Avatar id={user.id} name={user.name} photoAt={user.photoAt} />
           </NavLink>
         </header>
         {user.college.isDemo && (

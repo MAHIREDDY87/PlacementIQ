@@ -1,0 +1,27 @@
+import mongoose from 'mongoose';
+import { collegeOwned } from '../config/tenant.js';
+
+const percent = { type: Number, min: 0, max: 100, default: null };
+const text = { type: String, trim: true, default: '' };
+
+/** A student's marks as they typed them. Null means "not filled in", never zero. The files are in StudentFile. */
+const academicRecordSchema = new mongoose.Schema(
+  {
+    studentId: { type: mongoose.Schema.Types.ObjectId, ref: 'User', required: true, unique: true },
+    cgpa: { type: Number, min: 0, max: 10, default: null },
+    activeBacklogs: { type: Number, min: 0, default: null },
+    tenthPercent: percent,
+    twelfthPercent: percent,
+    phone: text,
+    saved: [{ type: mongoose.Schema.Types.ObjectId, ref: 'CompanyRole' }],
+    // Set by the placement cell. Changing a mark or its file removes the check.
+    verifiedAt: { type: Date, default: null },
+    hold: text,
+  },
+  // The collection keeps its first name, so records saved earlier are still found.
+  { timestamps: true, collection: 'careercards' },
+);
+
+academicRecordSchema.plugin(collegeOwned);
+
+export const AcademicRecord = mongoose.model('AcademicRecord', academicRecordSchema);

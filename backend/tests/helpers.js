@@ -96,4 +96,7 @@ export async function publish(admin, result) {
   await admin.put(`/api/placement-results/${result._id}/verify`).expect(200);
   await admin.put(`/api/placement-results/${result._id}/publish`).expect(200);
 }
+export const PDF = Buffer.from('%PDF-1.4\n% a small test file\n%%EOF');
+export const upload = (agent, kind, { data = PDF, fileName = 'My file.pdf', title } = {}) =>
+  agent.post('/api/documents').query({ kind, fileName, ...(title && { title }) }).set('Content-Type', 'application/octet-stream').send(data);
 export const getJson = async (agent, path) => (await agent.get(path).expect(200)).body;

@@ -1,8 +1,10 @@
 import { zodResolver } from '@hookform/resolvers/zod';
-import { useState } from 'react';
+import { Camera } from 'lucide-react';
+import { useRef, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { toast } from 'sonner';
 import { z } from 'zod';
+import { Avatar } from '../components/common/Avatar.jsx';
 import { Button } from '../components/common/Button.jsx';
 import { FormError, Input, PasswordInput, Textarea } from '../components/common/Field.jsx';
 import { ConfirmDialog } from '../components/common/Modal.jsx';
@@ -11,7 +13,8 @@ import { Loadable, Skeleton } from '../components/common/States.jsx';
 import { StatusBadge } from '../components/common/StatusBadge.jsx';
 import { useAuth } from '../context/AuthContext.jsx';
 import { useApi } from '../hooks/useApi.js';
-import { api, applyServerErrors } from '../services/api.js';
+import { api, applyServerErrors, errorMessage } from '../services/api.js';
+import { uploadPhoto } from '../utils/files.js';
 import { date, lpa } from '../utils/format.js';
 import { newPassword, optionalText, required } from '../utils/schemas.js';
 
@@ -116,6 +119,40 @@ function Submissions() {
   );
 }
 
+function Photo() {
+  const { user, updateUser } = useAuth();
+  const input = useRef(null);
+  const [busy, setBusy] = useState(false);
+  const [problem, setProblem] = useState('');
+  const change = async (work, message) => {
+    setBusy(true);
+    setProblem('');
+    try {
+      updateUser(await work());
+      toast.success(message);
+    } catch (e) {
+      // Reading the picture can fail in the browser, before anything is sent.
+      setProblem(e.isAxiosError ? errorMessage(e) : e.message);
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <div className="mb-6 flex flex-wrap items-center gap-5 border-b border-line pb-6">
+      <Avatar id={user.id} name={user.name} photoAt={user.photoAt} size="size-24 text-3xl" />
+      <div className="min-w-48 flex-1">
+        <input ref={input} type="file" accept="image/jpeg,image/png,image/webp" className="sr-only" tabIndex={-1} aria-label="Profile photo" onChange={(e) => { const [file] = e.target.files; e.target.value = ''; if (file) change(() => uploadPhoto(file), 'Photo saved'); }} />
+        <div className="flex flex-wrap gap-2">
+          <Button size="sm" icon={Camera} loading={busy} onClick={() => input.current.click()}>{user.photoAt ? 'Change photo' : 'Upload photo'}</Button>
+          {user.photoAt && <Button size="sm" variant="secondary" disabled={busy} onClick={() => change(async () => (await api.delete('/profile/photo')).data.user, 'Photo removed')}>Remove</Button>}
+        </div>
+        <p className="mt-2 text-sm text-ink-3">JPG, PNG or WebP. The middle of the picture is used. Your placement cell can see it.</p>
+        {problem && <p role="alert" className="mt-2 text-sm font-medium text-bad">{problem}</p>}
+      </div>
+    </div>
+  );
+}
+
 export default function Profile() {
   const { user, isAdmin } = useAuth();
   return (
@@ -123,6 +160,7 @@ export default function Profile() {
       <PageHeader title="Profile" />
       <div className="grid items-start gap-5 lg:grid-cols-2">
         <Panel title="Account details" description={isAdmin ? undefined : 'Contact the placement cell to correct these.'}>
+          <Photo />
           <DefinitionList items={[
             ['Name', user.name], ['Email', user.email], ['Account role', isAdmin ? (user.isPlatformAdmin ? 'Platform admin' : 'Placement admin') : 'Student'],
             ['College', user.college.name],

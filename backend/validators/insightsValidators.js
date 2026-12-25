@@ -3,6 +3,7 @@ import { OFFER_STATUSES, RECORD_VERIFICATION } from '../config/constants.js';
 import { date, department, objectId, season, text } from './common.js';
 
 const month = z.string().regex(/^\d{4}-(0[1-9]|1[0-2])$/, 'Use a month like 2025-11');
+const slot = z.string().regex(/^(0[1-9]|1[0-2])$/, 'Use a month from 01 to 12');
 const category = z.enum(['circuital', 'nonCircuital', 'both', 'circuitalOnly', 'nonCircuitalOnly']);
 const inSeason = { placementYear: season };
 
@@ -11,8 +12,9 @@ export const anySeasonQuery = z.object({ placementYear: season.optional() });
 export const monthlyQuery = z.object({ ...inSeason, department: department.optional(), category: category.optional() });
 export const monthDetailQuery = z.object({ ...inSeason, month });
 export const compareQuery = z.object({
-  first: season, second: season, department: department.optional(), month: z.string().regex(/^(0[1-9]|1[0-2])$/, 'Use a month from 01 to 12').optional(),
+  first: season, second: season, department: department.optional(), month: slot.optional(),
 });
+export const samePeriodQuery = z.object({ from: slot, to: slot.optional(), sameDay: z.enum(['true', 'false']).default('true').transform((v) => v === 'true') });
 export const progressQuery = z.object({ ...inSeason, on: date.optional() });
 export const recordsQuery = z.object({
   metric: z.enum(['companies', 'openings', 'selections', 'departments', 'packages']),
