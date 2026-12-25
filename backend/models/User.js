@@ -14,6 +14,8 @@ const userSchema = new mongoose.Schema(
         return this.role === ROLES.STUDENT;
       },
     },
+    // Asked for at registration. Admins and older accounts may not have one.
+    collegeName: { type: String, trim: true, maxlength: 150, default: '' },
     graduationYear: { type: Number, min: 2000, max: 2100 },
     isActive: { type: Boolean, default: true },
     // Raised on password change or deactivation so older sessions stop working.

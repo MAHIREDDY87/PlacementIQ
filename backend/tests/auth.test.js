@@ -6,7 +6,7 @@ import { PASSWORD, app, addSeason, signIn, useApp } from './helpers.js';
 const ctx = useApp();
 const registration = {
   name: 'New Student', email: 'new@college.edu', password: PASSWORD, confirmPassword: PASSWORD,
-  department: 'Civil Engineering', graduationYear: 2027,
+  collegeName: 'Example Institute of Technology', department: 'Civil Engineering', graduationYear: 2027,
 };
 
 describe('sessions', () => {
@@ -43,7 +43,7 @@ describe('sessions', () => {
 describe('registration', () => {
   it('always creates a student, even if the client asks for admin', async () => {
     const res = await request(app).post('/api/auth/register').send({ ...registration, role: 'admin' }).expect(201);
-    expect(res.body.user.role).toBe('student');
+    expect(res.body.user).toMatchObject({ role: 'student', collegeName: 'Example Institute of Technology' });
   });
 
   it('refuses other domains, weak passwords, mismatches and duplicates', async () => {
@@ -52,6 +52,7 @@ describe('registration', () => {
     await attempt({ email: 'x@college.edu.evil.com' }).expect(400);
     await attempt({ password: 'short1', confirmPassword: 'short1' }).expect(400);
     await attempt({ confirmPassword: 'Different1' }).expect(400);
+    await attempt({ collegeName: '  ' }).expect(400);
     await attempt({ email: 'STUDENT@college.edu' }).expect(409);
   });
 

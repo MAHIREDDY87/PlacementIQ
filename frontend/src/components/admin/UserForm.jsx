@@ -16,6 +16,7 @@ const schemaFor = (editing) =>
       name: required('Full name', 100),
       email: z.email('Enter a valid email address'),
       role: z.string(),
+      collegeName: z.string().trim().max(150, 'Must be 150 characters or fewer'),
       department: z.string(),
       graduationYear: z.union([z.literal('').transform(() => null), graduationYear]),
       isActive: z.boolean(),
@@ -31,7 +32,7 @@ export function UserForm({ user, onClose, onSaved }) {
   const { register, handleSubmit, watch, setError: setFieldError, formState: { errors, isSubmitting } } = useForm({
     resolver: zodResolver(schemaFor(Boolean(user))),
     defaultValues: {
-      name: user?.name ?? '', email: user?.email ?? '', role: user?.role ?? 'student', department: user?.department ?? '',
+      name: user?.name ?? '', email: user?.email ?? '', role: user?.role ?? 'student', collegeName: user?.collegeName ?? '', department: user?.department ?? '',
       graduationYear: user?.graduationYear ?? '', isActive: user?.isActive ?? true, password: '',
     },
   });
@@ -45,7 +46,7 @@ export function UserForm({ user, onClose, onSaved }) {
       onSaved();
       onClose();
     } catch (e) {
-      setError(applyServerErrors(e, setFieldError, ['name', 'email', 'role', 'department', 'graduationYear', 'password']));
+      setError(applyServerErrors(e, setFieldError, ['name', 'email', 'role', 'collegeName', 'department', 'graduationYear', 'password']));
     }
   });
   return (
@@ -55,6 +56,7 @@ export function UserForm({ user, onClose, onSaved }) {
         <Input label="Email" type="email" error={errors.email} {...register('email')} />
         <Select label="Account role" options={(isSelf ? ['admin'] : ['student', 'admin']).map((r) => ({ value: r, label: r === 'admin' ? 'Placement admin' : 'Student' }))} hint={isSelf ? 'You cannot change your own role' : undefined} error={errors.role} {...register('role')} />
         <Select label="Department" optional={watch('role') === 'admin'} placeholder="None" options={meta?.departments} error={errors.department} {...register('department')} />
+        <Input label="College name" optional error={errors.collegeName} {...register('collegeName')} />
         <NumberInput label="Graduation year" optional step="1" error={errors.graduationYear} {...register('graduationYear')} />
         <PasswordInput label={user ? 'Reset password' : 'Temporary password'} autoComplete="new-password" error={errors.password} hint={user ? 'Leave empty to keep the current one' : 'Share it privately and ask them to change it'} {...register('password')} />
         {user && !isSelf && <label className="flex items-center gap-2.5 sm:col-span-2"><input type="checkbox" className="size-4 accent-brand" {...register('isActive')} />Can sign in</label>}

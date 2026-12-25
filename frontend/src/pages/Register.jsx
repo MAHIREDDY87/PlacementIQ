@@ -17,6 +17,7 @@ const schema = z
     email: z.email('Enter a valid email address'),
     password: newPassword,
     confirmPassword: z.string(),
+    collegeName: required('College name', 150),
     department: z.string().min(1, 'Choose your department'),
     graduationYear,
   })
@@ -30,22 +31,29 @@ export default function Register() {
   const { register, handleSubmit, setError: setFieldError, formState: { errors, isSubmitting } } = useForm({ resolver: zodResolver(schema) });
   const submit = handleSubmit((values) => {
     setError('');
-    return createAccount(values).catch((e) => setError(applyServerErrors(e, setFieldError, Object.keys(schema.shape))));
+    return createAccount(values).catch((e) => {
+      const message = applyServerErrors(e, setFieldError, Object.keys(schema.shape));
+      // Email and password problems share one message, shown below the button.
+      const aboutLogin = e.response?.data?.details?.some?.((d) => ['email', 'password'].includes(d.field));
+      setError(aboutLogin ? '' : message);
+    });
   });
+  const loginError = (errors.email || errors.password) && 'Wrong email or password';
   const domains = meta?.allowedEmailDomains ?? [];
   return (
     <>
       <h1 className="text-2xl font-bold">Create a student account</h1>
       <form onSubmit={submit} noValidate className="mt-6 space-y-4">
         <Input label="Full name" autoComplete="name" error={errors.name} {...register('name')} />
-        <Input label="College email" type="email" autoComplete="username" error={errors.email} placeholder="name@yourcollege.ac.in" hint={domains.length ? `The address your college gave you, ending in ${domains.join(', ')}` : undefined} {...register('email')} />
-        <PasswordInput label="Password" autoComplete="new-password" error={errors.password} hint="8 or more characters, with a letter and a number" {...register('password')} />
+        <Input label="College email" type="email" autoComplete="username" aria-invalid={errors.email ? true : undefined} placeholder="Enter your college address" {...register('email')} />
+        <PasswordInput label="Password" autoComplete="new-password" aria-invalid={errors.password ? true : undefined} hint="8 or more characters, with a letter and a number" {...register('password')} />
         <PasswordInput label="Confirm password" autoComplete="new-password" error={errors.confirmPassword} {...register('confirmPassword')} />
+        <Input label="College name" autoComplete="organization" error={errors.collegeName} {...register('collegeName')} />
         <Select label="Department" placeholder="Choose your department" options={meta?.departments} error={errors.department} {...register('department')} />
         <NumberInput label="Graduation year" step="1" inputMode="numeric" error={errors.graduationYear} {...register('graduationYear')} />
         {metaError && <p className="text-sm text-bad">Departments could not be loaded. <button type="button" className="font-semibold underline" onClick={reload}>Try again</button></p>}
-        <FormError>{error || (meta && !domains.length && 'Registration is closed. Contact the placement cell.')}</FormError>
         <Button type="submit" loading={isSubmitting} disabled={meta && !domains.length} className="w-full">Create account</Button>
+        <FormError>{loginError || error || (meta && !domains.length && 'Registration is closed. Contact the placement cell.')}</FormError>
       </form>
       <p className="mt-6 text-ink-2">Already registered? <Link to="/login" className="font-semibold text-brand hover:underline">Sign in</Link></p>
     </>

@@ -9,6 +9,7 @@ const userShape = {
   password,
   role: z.enum(Object.values(ROLES)),
   department: department.nullable().optional(),
+  collegeName: text(150).optional(),
   graduationYear: graduationYear.nullable().optional(),
 };
 

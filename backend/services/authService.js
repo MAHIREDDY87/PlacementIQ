@@ -16,6 +16,7 @@ export const publicUser = (user) => ({
   name: user.name,
   email: user.email,
   role: user.role,
+  collegeName: user.collegeName ?? '',
   department: user.department ?? null,
   graduationYear: user.graduationYear ?? null,
   createdAt: user.createdAt,
@@ -24,7 +25,7 @@ export const publicUser = (user) => ({
 /** "ac.in" allows every address below it, such as iitx.ac.in. "college.edu" allows that college only. */
 const domainAllowed = (domain, allowed) => allowed.some((entry) => domain === entry || domain.endsWith(`.${entry}`));
 
-export async function register({ name, email, password, department, graduationYear }) {
+export async function register({ name, email, password, collegeName, department, graduationYear }) {
   const domains = await getAllowedEmailDomains();
   if (!domains.length) throw forbidden('Registration is closed. Contact the placement cell.');
   if (!domainAllowed(email.split('@')[1], domains)) {
@@ -35,7 +36,7 @@ export async function register({ name, email, password, department, graduationYe
   if (await User.exists({ email })) throw conflict('An account with this email already exists');
   // The role is always student here, whatever the client sends.
   return User.create({
-    name, email, department, graduationYear,
+    name, email, collegeName, department, graduationYear,
     role: ROLES.STUDENT,
     password: await hashPassword(password),
   });

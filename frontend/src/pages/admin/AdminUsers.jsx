@@ -52,7 +52,7 @@ export default function AdminUsers() {
   const columns = [
     { key: 'name', header: 'Name', sort: 'name', className: 'min-w-52', cell: (u) => <><span className="block font-semibold">{u.name}{!u.isActive && <span className="ml-2 text-sm font-medium text-bad">Deactivated</span>}</span><span className="block text-sm text-ink-3">{u.email}</span></> },
     { key: 'role', header: 'Role', cell: (u) => (u.role === 'admin' ? 'Placement admin' : 'Student') },
-    { key: 'department', header: 'Department', cell: (u) => shortDepartment(u.department) ?? '–' },
+    { key: 'department', header: 'Department', cell: (u) => <><span className="block">{shortDepartment(u.department) ?? '–'}</span>{u.collegeName && <span className="block text-sm text-ink-3">{u.collegeName}</span>}</> },
     { key: 'year', header: 'Graduates', align: 'right', cell: (u) => u.graduationYear ?? '–' },
     { key: 'created', header: 'Joined', sort: 'createdAt', descFirst: true, className: 'whitespace-nowrap', cell: (u) => date(u.createdAt) },
     {

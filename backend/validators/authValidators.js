@@ -22,6 +22,7 @@ export const registerBody = z
     email,
     password,
     confirmPassword: z.string(),
+    collegeName: requiredText('College name', 150),
     department,
     graduationYear,
   })

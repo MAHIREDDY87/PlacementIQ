@@ -113,7 +113,7 @@ export default function Profile() {
         <Panel title="Account details" description={isAdmin ? undefined : 'Contact the placement cell to correct these.'}>
           <DefinitionList items={[
             ['Name', user.name], ['Email', user.email], ['Account role', isAdmin ? 'Placement admin' : 'Student'],
-            ...(isAdmin ? [] : [['Department', user.department], ['Graduation year', user.graduationYear ?? 'Not set']]), ['Member since', date(user.createdAt)],
+            ...(isAdmin ? [] : [['College', user.collegeName || 'Not set'], ['Department', user.department], ['Graduation year', user.graduationYear ?? 'Not set']]), ['Member since', date(user.createdAt)],
           ]} />
         </Panel>
         {!isAdmin && <OwnOffers />}
