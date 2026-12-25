@@ -210,7 +210,8 @@ describe('official reports', () => {
 
   it('has consistent figures and its own web address for every college in the data', () => {
     const { colleges } = JSON.parse(readFileSync(new URL('../data/official/nirf.json', import.meta.url), 'utf8'));
-    expect(colleges.length).toBeGreaterThan(150);
+    expect(colleges.length).toBeGreaterThan(200);
+    for (const college of colleges) for (const report of college.reports) expect(new Set(report.programmes.map((p) => p.name)).size, college.name).toBe(report.programmes.length);
     const domains = colleges.flatMap((c) => c.emailDomains);
     expect(new Set(domains).size).toBe(domains.length);
     for (const { name, emailDomains, reports } of colleges) {

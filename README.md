@@ -104,12 +104,12 @@ The demo student is `student@demo.placementiq.example`. Passwords come from your
 
 ## Official results
 
-Students see the figures their own college published, on the Official Results page and the dashboard. 163 colleges are included, from two kinds of source:
+Students see the figures their own college published, on the Official Results page and the dashboard. 203 colleges are included, from two kinds of source:
 
 | File in `backend/data/official` | Colleges | Source | What it has |
 | --- | --- | --- | --- |
 | `iitism.json` | IIT (ISM) Dhanbad, 2020-21 to 2025-26 | The Career Development Centre's [yearly reports](https://www.iitism.ac.in/placement-list) | Programmes, departments, sectors, packages, offers |
-| `nirf.json` | 162 others, three to five years each | The form each college files for the government's NIRF ranking, from the college's own website | By programme: graduated, placed, median salary, higher studies |
+| `nirf.json` | 202 others, most with three to five years | The form each college files for the government's NIRF ranking, from the college's own website | By programme: graduated, placed, median salary, higher studies |
 
 Every report links to its source. These are totals, not student records, so they are never mixed into the figures below.
 
@@ -117,7 +117,9 @@ Every report links to its source. These are totals, not student records, so they
 
 How the NIRF figures were checked: a table is used only if all three years were read, the years fit the course length, and placed plus higher studies is not more than graduated. A salary is used only if its figure matches the amount written in words; otherwise it is left out and the page says so. Colleges report these figures themselves.
 
-Some colleges are missing because their form could not be found, was a scan, or their site refuses automated downloads. Groups that share one email domain between several colleges are left out, because one campus's figures would be wrong for the others.
+Among the government institutes this covers 22 of 23 IITs (all but Patna), 28 of 31 NITs (all but Warangal, Nagpur and Jalandhar) and 17 of 25 IIITs (not yet Allahabad, Guwahati, Lucknow, Sonepat, Tiruchirappalli, Manipur, Bhopal and Agartala). The rest are state and private colleges.
+
+Colleges are missing when their form could not be found or opened, was a scan, or their site refuses automated downloads. Groups that share one email domain between several colleges are left out, because one campus's figures would be wrong for the others. For the same reason Manipal Academy is matched by `learner.manipal.edu` only, not `manipal.edu`. The forms of IIT Jammu and NIT Patna could not be read as text, so their figures were typed in from the pages and put through the same checks.
 
 To add a college, download the "Engineering" or "Overall" NIRF form from its website and run this in `backend`:
 

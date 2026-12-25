@@ -56,5 +56,11 @@ describe('reading a NIRF form', () => {
     ['Seventeen Laksh', 1700000], ['SixtyFive thousand', 65000], ['Four Lakhs Fifty Fix Thousand', null], ['', null],
   ])('reads "%s" as %s', (text, amount) => expect(amountInWords(text)).toBe(amount));
 
+  it('reads only the first form when a file joins several, so nobody is counted twice', () => {
+    const joined = parseNirfForm(`${form({ category: 'O' })}\n${form({ category: 'E', heading: 'PG [4 Years Program(s)]' })}`);
+    expect(joined).toMatchObject({ category: 'O', problems: [] });
+    expect(joined.rows.map((r) => r.programme)).toEqual(Array(3).fill('Undergraduate, 4 years'));
+  });
+
   it('refuses text that is not a form', () => expect(() => parseNirfForm('Placement brochure')).toThrow(/not a NIRF form/));
 });

@@ -64,7 +64,11 @@ const season = (end) => `${end - 1}-${String(end % 100).padStart(2, '0')}`;
 
 /** { name, category, year, rows, problems }. Throws when the text is not a readable form. */
 export function parseNirfForm(raw) {
-  const text = raw.replace(/\s+/g, ' ');
+  const whole = raw.replace(/\s+/g, ' ');
+  // Some colleges join several forms (overall, engineering, law) in one file. Only the first is read, or students would be counted twice.
+  const forms = [...whole.matchAll(/Institute (?:Name|ID): ?[^[\]]{0,200}?\[? ?(IR-[A-Z]-[A-Z]-\d+)/g)];
+  const next = forms.find((form) => form[1] !== forms[0][1]);
+  const text = next ? whole.slice(0, next.index) : whole;
   const institute = text.match(/Institute Name: ?(.+?) ?\[ ?IR-([A-Z])-[A-Z]-\d+ ?\]/) ?? text.match(/Institute ID: ?()IR-([A-Z])-[A-Z]-\d+/);
   if (!institute) throw new Error('This is not a NIRF form, or its text could not be read');
   const tables = [...text.matchAll(TABLE)];
@@ -83,7 +87,8 @@ export function parseNirfForm(raw) {
       programme: name, joined: Number(m[1]), end: Number(m[5]) + 1, endLabel: Number(m[6]),
       graduated: Number(m[7]), placed: Number(m[8]), salary: Number(m[9]), words: m[10].trim(), higherStudies: Number(m[11]),
     }));
-    const wrong = found.length !== 3 ? `${found.length} of 3 years could be read`
+    const wrong = tables.findIndex((t) => t[1].toUpperCase() === table[1].toUpperCase() && t[2] === table[2]) < index ? 'the programme appears twice'
+      : found.length !== 3 ? `${found.length} of 3 years could be read`
       : found.some((r, i) => r.endLabel !== r.end % 100 || r.end - r.joined !== length || r.end !== year - 3 + i) ? 'the years do not fit the course length'
         : found.some((r) => r.placed + r.higherStudies > r.graduated) ? 'more students are counted than graduated' : null;
     if (wrong) { problems.push(`${name}: ${wrong}`); return; }
