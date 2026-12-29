@@ -4,6 +4,7 @@ import { useAuth } from './context/AuthContext.jsx';
 import { SeasonProvider } from './context/SeasonContext.jsx';
 import { AppLayout, FullPageError } from './layouts/AppLayout.jsx';
 import { AuthLayout } from './layouts/AuthLayout.jsx';
+import ForgotPassword from './pages/ForgotPassword.jsx';
 import Login from './pages/Login.jsx';
 import NotFound from './pages/NotFound.jsx';
 import Register from './pages/Register.jsx';
@@ -86,6 +87,7 @@ export default function App() {
     <Routes>
       <Route element={<GuestOnly />}>
         <Route path="/login" element={<Login />} />
+        <Route path="/forgot-password" element={<ForgotPassword />} />
         <Route path="/register" element={<Register />} />
       </Route>
       <Route element={<RequireUser />}>

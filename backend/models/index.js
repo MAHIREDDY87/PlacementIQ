@@ -16,3 +16,4 @@ export { Bulletin } from './Bulletin.js';
 export { Diary } from './Diary.js';
 export { MonthlySnapshot } from './MonthlySnapshot.js';
 export { StudentFile } from './StudentFile.js';
+export { PasswordReset } from './PasswordReset.js';

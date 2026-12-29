@@ -36,6 +36,13 @@ export const loginBody = z.object({
   password: z.string().min(1, 'Password is required').max(200),
 });
 
+export const forgotBody = z.object({ email });
+export const resetBody = z.object({
+  email,
+  code: z.string().trim().regex(/^\d{6}$/, 'Enter the 6 digits from the email'),
+  newPassword: password,
+});
+
 export const changePasswordBody = z.object({
   currentPassword: z.string().min(1, 'Current password is required').max(200),
   newPassword: password,

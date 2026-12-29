@@ -17,6 +17,8 @@ export const env = {
   sessionHours: Number(process.env.SESSION_HOURS) || 12,
   clientOrigins: list(process.env.CLIENT_ORIGIN || process.env.RENDER_EXTERNAL_URL || 'http://localhost:5173'),
   allowedEmailDomains: list(process.env.ALLOWED_EMAIL_DOMAINS).map((d) => d.toLowerCase()),
+  brevoApiKey: process.env.BREVO_API_KEY?.trim() || '',
+  mailFrom: process.env.MAIL_FROM?.trim() || '',
   serveFrontend: process.env.SERVE_FRONTEND === 'true',
   trustProxy: Number(process.env.TRUST_PROXY) || 0,
 };

@@ -1,4 +1,5 @@
 import * as authService from '../services/authService.js';
+import { requestReset, resetPassword } from '../services/passwordResetService.js';
 import { endSession, startSession } from '../services/sessionService.js';
 
 export async function register(req, res) {
@@ -26,5 +27,16 @@ export async function changePassword(req, res) {
   const user = await authService.changePassword(req.user._id, req.valid.body);
   // Other devices are signed out; this one continues with a fresh session.
   startSession(res, user);
+  res.status(204).end();
+}
+
+export async function forgotPassword(req, res) {
+  await requestReset(req.valid.body);
+  res.status(204).end();
+}
+
+export async function reset(req, res) {
+  await resetPassword(req.valid.body);
+  endSession(res);
   res.status(204).end();
 }

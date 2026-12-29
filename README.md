@@ -82,6 +82,7 @@ Fill in `backend/.env`:
 | `CLIENT_ORIGIN` | Frontend addresses allowed to call the API, separated by commas |
 | `ALLOWED_EMAIL_DOMAINS` | Email endings that may register. `ac.in` allows every college under it; `college.ac.in` allows only that college. With a shared ending such as `ac.in`, colleges that have official results may register too, whatever their address ends in. Registration is closed if empty |
 | `TRUST_PROXY` | Number of proxies in front of the API: 0 locally, see [Deployment](#deployment) |
+| `BREVO_API_KEY`, `MAIL_FROM` | For password reset emails, see [Password reset emails](#password-reset-emails). Empty locally: codes are printed in the API's terminal |
 | `ADMIN_NAME`, `ADMIN_EMAIL`, `ADMIN_PASSWORD` | Used only to create the first admin (password: 12+ characters) |
 | `DEMO_STUDENT_PASSWORD` | Used only by the seed, for one demo student login |
 
@@ -321,6 +322,16 @@ The tests call the real API against a temporary MongoDB. They cover sign-in, eve
 
 After the first sign in, delete the three `ADMIN_*` values in Render. A free service sleeps when nobody uses it, so the first visit after a break takes about a minute.
 
+### Password reset emails
+
+"Forgot password?" emails a 6 digit code that works once, for 10 minutes and 5 tries. Emails go through [Brevo](https://www.brevo.com) over HTTPS, because free Render services cannot use mail ports.
+
+1. Create a free Brevo account. Under Senders, add and verify the address the emails come from. A Gmail address works; Brevo then shows its own address as the sender.
+2. Under SMTP & API, create an API key. If Brevo blocks unknown IP addresses for API keys, turn that off, because free Render services have no fixed address.
+3. Set `BREVO_API_KEY` and `MAIL_FROM` (the verified address) on the backend.
+
+Until then the page says that passwords cannot be reset by email yet.
+
 ### Separate frontend and backend
 
 **1. MongoDB Atlas.** Create a cluster and a database user, allow your backend's IP addresses, and copy the connection string with a database name in it, such as `/placementiq`.
@@ -328,6 +339,7 @@ After the first sign in, delete the three `ADMIN_*` values in Render. A free ser
 **2. Backend on Render.** Create a Web Service with root directory `backend`, build command `npm ci`, start command `npm start`, and health check `/api/health`. Set:
 
 - `NODE_ENV=production`, `MONGODB_URI`, a new `JWT_SECRET`, `ALLOWED_EMAIL_DOMAINS`
+- `BREVO_API_KEY` and `MAIL_FROM` for [password reset emails](#password-reset-emails)
 - `CLIENT_ORIGIN` to the exact frontend address, such as `https://placementiq.vercel.app`
 - `TRUST_PROXY`, the number of proxies in front of the API. Start with `2` when Vercel forwards to Render, and check that the client address is right before relying on rate limits
 

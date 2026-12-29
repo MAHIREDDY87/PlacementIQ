@@ -39,5 +39,7 @@ const limiter = (options) =>
 
 // Only failed logins count, so a shared campus IP is not locked out by normal use.
 export const loginLimiter = limiter({ windowMs: 15 * 60e3, limit: 20, skipSuccessfulRequests: true });
+// Every request here may send an email, so all of them count.
+export const forgotLimiter = limiter({ windowMs: 15 * 60e3, limit: 30 });
 export const registerLimiter = limiter({ windowMs: 60 * 60e3, limit: 60 });
 export const apiLimiter = limiter({ windowMs: 60e3, limit: 600 });

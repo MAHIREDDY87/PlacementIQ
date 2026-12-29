@@ -18,6 +18,9 @@ services:
       - { key: ALLOWED_EMAIL_DOMAINS, value: "ac.in,edu.in,edu" }
       - { key: JWT_SECRET, generateValue: true }
       - { key: MONGODB_URI, sync: false }
+      # For password reset emails, from a free Brevo account. See the README.
+      - { key: BREVO_API_KEY, sync: false }
+      - { key: MAIL_FROM, sync: false }
       - { key: ADMIN_NAME, sync: false }
       - { key: ADMIN_EMAIL, sync: false }
       - { key: ADMIN_PASSWORD, sync: false }
