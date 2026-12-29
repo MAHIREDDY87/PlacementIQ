@@ -330,7 +330,7 @@ After the first sign in, delete the three `ADMIN_*` values in Render. A free ser
 2. Under SMTP & API, create an API key. If Brevo blocks unknown IP addresses for API keys, turn that off, because free Render services have no fixed address.
 3. Set `BREVO_API_KEY` and `MAIL_FROM` (the verified address) on the backend.
 
-Until then the page says that passwords cannot be reset by email yet.
+Until then the page says that passwords cannot be reset by email yet. If an email cannot be sent, the page says so and the reason from Brevo is in the server's log.
 
 ### Separate frontend and backend
 

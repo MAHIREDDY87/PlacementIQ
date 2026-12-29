@@ -8,7 +8,10 @@ export const canSendMail = () => Boolean(env.brevoApiKey && env.mailFrom) || !en
 
 /** Sends through Brevo over HTTPS: free hosts such as Render block the usual mail ports. */
 export async function sendMail({ to, subject, text, html }) {
-  if (env.isTest) return void outbox.push({ to, subject, text });
+  if (env.isTest) {
+    if (outbox.isBroken) throw new Error('Broken for a test');
+    return outbox.push({ to, subject, text });
+  }
   if (!env.brevoApiKey || !env.mailFrom) return console.log(`\nEmail to ${to}\n${subject}\n${text}\n`);
   const response = await fetch('https://api.brevo.com/v3/smtp/email', {
     method: 'POST',
@@ -17,5 +20,5 @@ export async function sendMail({ to, subject, text, html }) {
     signal: AbortSignal.timeout(15000),
   });
   if (!response.ok) throw new Error(`Brevo answered ${response.status}: ${(await response.text()).slice(0, 300)}`);
-  return undefined;
+  return console.log('Email accepted by Brevo.');
 }

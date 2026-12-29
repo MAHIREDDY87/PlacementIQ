@@ -78,7 +78,7 @@ function CodeStep({ email, onDone, onChangeEmail }) {
   return (
     <>
       <h1 className="text-2xl font-bold">Set a new password</h1>
-      <p className="mt-1 text-ink-2">If <strong className="break-all">{email}</strong> has an account, a 6 digit code is on its way. It works for 10 minutes. Check your spam folder too.</p>
+      <p className="mt-1 text-ink-2">We sent a 6 digit code to <strong className="break-all">{email}</strong>. It works for 10 minutes. If you do not see it, check your spam folder.</p>
       <form onSubmit={submit} noValidate className="mt-7 space-y-5">
         <Input label="6 digit code" inputMode="numeric" autoComplete="one-time-code" maxLength={6} autoFocus error={errors.code} {...register('code')} />
         <PasswordInput label="New password" autoComplete="new-password" error={errors.newPassword} hint="8 or more characters, with a letter and a number" {...register('newPassword')} />

@@ -31,10 +31,10 @@ describe('a forgotten password', () => {
     await reset(code, { newPassword: 'Another-pass1' }).expect(400);
   });
 
-  it('gives the same answer for unknown, deactivated and demo accounts, and sends nothing', async () => {
+  it('says when there is no such account, also for deactivated and demo ones, and sends nothing', async () => {
     await makeUser({ name: 'Off', email: 'off@college.edu', isActive: false });
     await makeUser({ name: 'Demo', email: 'demo@college.edu', isDemo: true });
-    for (const email of ['ghost@college.edu', 'off@college.edu', 'demo@college.edu']) expect((await forgot(email).expect(204)).text).toBe('');
+    for (const email of ['ghost@college.edu', 'off@college.edu', 'demo@college.edu']) expect((await forgot(email).expect(404)).body.message).toMatch(/no account/);
     expect(outbox).toHaveLength(0);
     const unknown = await reset('123456', { email: 'ghost@college.edu' }).expect(400);
     expect((await reset('123456').expect(400)).body).toEqual(unknown.body);
@@ -56,7 +56,7 @@ describe('a forgotten password', () => {
     await Promise.all([forgot(), forgot(), forgot()]);
     expect(outbox).toHaveLength(1);
     const first = lastCode();
-    for (let i = 0; i < 6; i += 1) { await age(61e3); await forgot().expect(204); }
+    for (let i = 0; i < 6; i += 1) { await age(61e3); await forgot().expect(i < 4 ? 204 : 429); }
     expect(outbox).toHaveLength(5);
     if (first !== lastCode()) await reset(first).expect(400);
     await age(60 * 60e3);
@@ -64,6 +64,13 @@ describe('a forgotten password', () => {
     expect(outbox).toHaveLength(6);
     await reset(lastCode()).expect(204);
     expect(await User.countDocuments()).toBe(2);
+  });
+
+  it('says when the email could not be sent, and can be tried again at once', async () => {
+    outbox.isBroken = true;
+    try { await forgot().expect(502); } finally { delete outbox.isBroken; }
+    await forgot().expect(204);
+    await reset(lastCode()).expect(204);
   });
 
   it('refuses codes and emails that are not plain text', async () => {
