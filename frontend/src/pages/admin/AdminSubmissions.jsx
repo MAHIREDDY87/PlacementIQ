@@ -34,7 +34,7 @@ function ReviewDialog({ submission, onClose, onSaved }) {
       <div className="space-y-4">
         {submission.roleName && <p><span className="text-ink-3">Role: </span>{submission.roleName}</p>}
         <p className="whitespace-pre-line">{submission.description}</p>
-        <Textarea label="Reply to the student" optional value={note} onChange={(e) => setNote(e.target.value)} />
+        <Textarea label="Reply to the student" placeholder="Enter your reply" optional value={note} onChange={(e) => setNote(e.target.value)} />
         <p className="text-sm text-ink-3">Approving does not change official records. Add or edit the company yourself.</p>
         <FormError>{error}</FormError>
         <div className="flex justify-end gap-3">

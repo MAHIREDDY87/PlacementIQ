@@ -58,7 +58,7 @@ export function OfferForm({ offer, onClose, onSaved }) {
         {!offer && picker('student', { label: 'Student', url: '/admin/users', params: { role: 'student' }, placeholder: 'Search by name or email', describe: (s) => ({ title: s.name, detail: `${s.email}, ${shortDepartment(s.department)}` }) })}
         {!offer && picker('company', { label: 'Company', url: '/companies', params: { placementYear, sort: 'name' }, placeholder: 'Search by name', describe: (c) => ({ title: `${c.name}, ${c.placementYear}`, detail: c.recruitmentStatus }) })}
         {select('roleId', { label: 'Role', placeholder: company ? 'Choose' : 'Choose a company first', options: roles, disabled: !company })}
-        <NumberInput label="Package (LPA)" error={errors.package} {...register('package')} />
+        <NumberInput label="Package (LPA)" placeholder="Enter package, such as 12.5" error={errors.package} {...register('package')} />
         <Input label="Selection date" type="date" error={errors.selectionDate} {...register('selectionDate')} />
         {select('offerStatus', { label: 'Offer status', options: meta?.offerStatuses })}
         {select('verificationStatus', { label: 'Verification', options: meta?.verificationStatuses, hint: 'Verify once you have seen the offer letter or company list' })}

@@ -68,17 +68,17 @@ export function CompanyForm({ company, onClose, onSaved }) {
   return (
     <Modal title={company ? `Edit ${company.name}` : 'Add a company'} onClose={onClose}>
       <form onSubmit={submit} noValidate className="grid gap-4 sm:grid-cols-2">
-        <Input label="Company name" error={errors.name} {...register('name')} />
+        <Input label="Company name" placeholder="Enter company name" error={errors.name} {...register('name')} />
         {select('companyType', { label: 'Company type', placeholder: 'Choose', options: meta?.companyTypes })}
         {select('placementYear', { label: 'Placement season', placeholder: 'Choose', options: seasons.map((s) => s.name), hint: seasons.length ? undefined : 'Create a season in the Admin Panel first' })}
         <Input label="Visit date" type="date" error={errors.visitDate} {...register('visitDate')} />
         {select('recruitmentStatus', { label: 'Recruitment status', options: statuses })}
         {select('driveType', { label: 'Drive type', options: meta?.driveTypes })}
-        <Input label="Job location" optional error={errors.location} {...register('location')} />
+        <Input label="Job location" placeholder="Enter city, or Remote" optional error={errors.location} {...register('location')} />
         <Input label="Website" optional type="url" placeholder="https://" error={errors.website} {...register('website')} />
         <Input label="Logo URL" optional type="url" placeholder="https://" wrapperClass="sm:col-span-2" error={errors.logo} {...register('logo')} />
-        <Textarea label="Description" optional wrapperClass="sm:col-span-2" error={errors.description} {...register('description')} />
-        <Textarea label="Additional notes" optional rows={2} hint="Visible to admins only" wrapperClass="sm:col-span-2" error={errors.notes} {...register('notes')} />
+        <Textarea label="Description" placeholder="Enter what the company does" optional wrapperClass="sm:col-span-2" error={errors.description} {...register('description')} />
+        <Textarea label="Additional notes" placeholder="Enter notes for the placement cell" optional rows={2} hint="Visible to admins only" wrapperClass="sm:col-span-2" error={errors.notes} {...register('notes')} />
         <fieldset className="grid gap-4 rounded-xl border border-line p-4 sm:col-span-2 sm:grid-cols-2">
           <legend className="px-1 text-sm font-semibold">Source of this record</legend>
           {select('sourceType', { label: 'Where it came from', options: meta?.sourceTypes })}
@@ -94,7 +94,7 @@ export function CompanyForm({ company, onClose, onSaved }) {
               return (
                 <div key={field.id} className="grid items-start gap-3 sm:grid-cols-[1fr_1fr_7rem_auto]">
                   <Input
-                    label="Job title" error={errors.roles?.[i]?.originalJobTitle} {...title}
+                    label="Job title" placeholder="Enter job title" error={errors.roles?.[i]?.originalJobTitle} {...title}
                     onBlur={(e) => {
                       title.onBlur(e);
                       const match = suggestRole(e.target.value, roles?.items);
@@ -102,7 +102,7 @@ export function CompanyForm({ company, onClose, onSaved }) {
                     }}
                   />
                   <Controller name={`roles.${i}.roleId`} control={control} render={({ field: f }) => <Select label="Standardized role" placeholder="Choose" options={roleOptions(roles?.items)} error={errors.roles?.[i]?.roleId} {...f} />} />
-                  <NumberInput label="LPA" error={errors.roles?.[i]?.package} {...register(`roles.${i}.package`)} />
+                  <NumberInput label="LPA" placeholder="12.5" error={errors.roles?.[i]?.package} {...register(`roles.${i}.package`)} />
                   <IconButton label={`Remove role ${i + 1}`} icon={Trash2} className="sm:mt-6.5" onClick={() => remove(i)} />
                 </div>
               );

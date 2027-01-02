@@ -164,9 +164,9 @@ function Editor({ company, result, onChanged }) {
     <form onSubmit={save} noValidate className="space-y-5">
       <Panel title="Students">
         <div className="grid gap-4 sm:grid-cols-4">
-          <NumberInput label="Registered" step="1" error={errors.totalRegistered} {...register('totalRegistered')} />
-          <NumberInput label="Participated" step="1" error={errors.totalParticipated} {...register('totalParticipated')} />
-          <NumberInput label="Selected" step="1" error={errors.totalSelected} {...register('totalSelected')} />
+          <NumberInput label="Registered" placeholder="Enter number" step="1" error={errors.totalRegistered} {...register('totalRegistered')} />
+          <NumberInput label="Participated" placeholder="Enter number" step="1" error={errors.totalParticipated} {...register('totalParticipated')} />
+          <NumberInput label="Selected" placeholder="Enter number" step="1" error={errors.totalSelected} {...register('totalSelected')} />
           <Input label="Recruitment completed on" type="date" error={errors.recruitmentCompletedAt} {...register('recruitmentCompletedAt')} />
         </div>
       </Panel>
@@ -177,10 +177,10 @@ function Editor({ company, result, onChanged }) {
             return (
               <div key={role.id} className="grid gap-4 border-t border-line pt-4 first:border-0 first:pt-0 sm:grid-cols-[1.4fr_repeat(4,1fr)]">
                 <p className="self-center font-semibold">{role.name}</p>
-                <NumberInput label="Selected" step="1" {...field('selectedCount')} />
-                <NumberInput label="Package (LPA)" {...field('package')} />
-                <NumberInput label="Highest (LPA)" {...field('highestPackage')} />
-                <NumberInput label="Average (LPA)" {...field('averagePackage')} />
+                <NumberInput label="Selected" placeholder="Enter number" step="1" {...field('selectedCount')} />
+                <NumberInput label="Package (LPA)" placeholder="Enter LPA" {...field('package')} />
+                <NumberInput label="Highest (LPA)" placeholder="Enter LPA" {...field('highestPackage')} />
+                <NumberInput label="Average (LPA)" placeholder="Enter LPA" {...field('averagePackage')} />
               </div>
             );
           })}
@@ -192,7 +192,7 @@ function Editor({ company, result, onChanged }) {
           {departments.map((field, i) => (
             <div key={field.id} className="grid items-start gap-3 sm:grid-cols-[1fr_8rem_auto]">
               <Controller name={`departmentResults.${i}.department`} control={control} render={({ field: f }) => <Select label="Department" placeholder="Choose" options={departmentOptions(meta)} error={errors.departmentResults?.[i]?.department} {...f} />} />
-              <NumberInput label="Selected" step="1" error={errors.departmentResults?.[i]?.selectedCount} {...register(`departmentResults.${i}.selectedCount`)} />
+              <NumberInput label="Selected" placeholder="Enter number" step="1" error={errors.departmentResults?.[i]?.selectedCount} {...register(`departmentResults.${i}.selectedCount`)} />
               <IconButton label={`Remove department ${i + 1}`} icon={Trash2} className="sm:mt-6.5" onClick={() => remove(i)} />
             </div>
           ))}
@@ -202,11 +202,11 @@ function Editor({ company, result, onChanged }) {
       </Panel>
       <Panel title="Company salary figures">
         <div className="grid gap-4 sm:grid-cols-2">
-          <NumberInput label="Highest package (LPA)" optional error={errors.highestPackage} {...register('highestPackage')} />
-          <NumberInput label="Average package (LPA)" optional error={errors.averagePackage} {...register('averagePackage')} />
+          <NumberInput label="Highest package (LPA)" placeholder="Enter package, such as 45" optional error={errors.highestPackage} {...register('highestPackage')} />
+          <NumberInput label="Average package (LPA)" placeholder="Enter package, such as 12.5" optional error={errors.averagePackage} {...register('averagePackage')} />
         </div>
       </Panel>
-      {published && isDirty && <Panel title="Reason for the correction" description="Saved in the audit history with the old and new values."><Input label="Reason" error={errors.correctionReason} {...register('correctionReason')} /></Panel>}
+      {published && isDirty && <Panel title="Reason for the correction" description="Saved in the audit history with the old and new values."><Input label="Reason" placeholder="Enter the reason for the correction" error={errors.correctionReason} {...register('correctionReason')} /></Panel>}
       <FormError>{error}</FormError>
       <div className="flex flex-wrap items-center gap-3">
         <Button type="submit" variant={result && !isDirty ? 'secondary' : 'primary'} loading={isSubmitting} disabled={Boolean(result) && !isDirty}>{published ? 'Publish correction' : 'Save draft'}</Button>

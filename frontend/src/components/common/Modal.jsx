@@ -62,7 +62,7 @@ export function ConfirmDialog({ title, children, confirmLabel, variant = 'danger
     <Modal title={title} size="sm" onClose={onClose}>
       <div className="space-y-4">
         <div className="text-ink-2">{children}</div>
-        {reasonLabel && <Textarea label={reasonLabel} value={reason} onChange={(e) => setReason(e.target.value)} />}
+        {reasonLabel && <Textarea label={reasonLabel} placeholder="Enter the reason" value={reason} onChange={(e) => setReason(e.target.value)} />}
         <FormError>{error}</FormError>
         <div className="flex justify-end gap-3">
           <Button variant="secondary" onClick={onClose}>Cancel</Button>

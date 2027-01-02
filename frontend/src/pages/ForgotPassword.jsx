@@ -12,7 +12,8 @@ import { newPassword } from '../utils/schemas.js';
 
 const WAIT_SECONDS = 60;
 const linkStyle = 'font-semibold text-brand hover:underline';
-const sendCode = (email) => api.post('/auth/forgot-password', { email });
+/** Asks for a code. Resolves to false when the server has no email service and only printed it. */
+const sendCode = async (email) => (await api.post('/auth/forgot-password', { email })).data.emailed;
 
 const emailSchema = z.object({ email: z.email('Enter a valid email address') });
 
@@ -22,8 +23,7 @@ function EmailStep({ email, onSent }) {
   const submit = handleSubmit(async (values) => {
     setError('');
     try {
-      await sendCode(values.email);
-      onSent(values.email);
+      onSent(values.email, await sendCode(values.email));
     } catch (e) {
       setError(errorMessage(e));
     }
@@ -33,7 +33,7 @@ function EmailStep({ email, onSent }) {
       <h1 className="text-2xl font-bold">Forgot password</h1>
       <p className="mt-1 text-ink-2">Enter the email of your account. We will send you a 6 digit code.</p>
       <form onSubmit={submit} noValidate className="mt-7 space-y-5">
-        <Input label="Email" type="email" autoComplete="username" error={errors.email} {...register('email')} />
+        <Input label="Email" placeholder="Enter your college email" type="email" autoComplete="username" error={errors.email} {...register('email')} />
         <FormError>{error}</FormError>
         <Button type="submit" loading={isSubmitting} className="w-full">Send code</Button>
       </form>
@@ -45,7 +45,7 @@ const resetSchema = z
   .object({ code: z.string().trim().regex(/^\d{6}$/, 'Enter the 6 digits from the email'), newPassword, confirm: z.string() })
   .refine((v) => v.newPassword === v.confirm, { path: ['confirm'], message: 'Passwords do not match' });
 
-function CodeStep({ email, onDone, onChangeEmail }) {
+function CodeStep({ email, emailed, onDone, onChangeEmail }) {
   const [error, setError] = useState('');
   const [wait, setWait] = useState(WAIT_SECONDS);
   const { register, handleSubmit, setError: setFieldError, formState: { errors, isSubmitting } } = useForm({ resolver: zodResolver(resetSchema) });
@@ -69,8 +69,7 @@ function CodeStep({ email, onDone, onChangeEmail }) {
     setWait(WAIT_SECONDS);
     setError('');
     try {
-      await sendCode(email);
-      toast.success('A new code is on its way. The old one no longer works.');
+      if (await sendCode(email)) toast.success('A new code is on its way. The old one no longer works.');
     } catch (e) {
       setError(errorMessage(e));
     }
@@ -78,11 +77,12 @@ function CodeStep({ email, onDone, onChangeEmail }) {
   return (
     <>
       <h1 className="text-2xl font-bold">Set a new password</h1>
-      <p className="mt-1 text-ink-2">We sent a 6 digit code to <strong className="break-all">{email}</strong>. It works for 10 minutes. If you do not see it, check your spam folder.</p>
+      {!emailed && <p role="alert" className="mt-3 rounded-lg bg-warn-soft px-3 py-2 text-sm font-medium text-warn">No email was sent. This server has no email service yet, so the code is printed in the server&apos;s window.</p>}
+      {emailed && <p className="mt-1 text-ink-2">We sent a 6 digit code to <strong className="break-all">{email}</strong>. It works for 10 minutes. If you do not see it, check your spam folder.</p>}
       <form onSubmit={submit} noValidate className="mt-7 space-y-5">
-        <Input label="6 digit code" inputMode="numeric" autoComplete="one-time-code" maxLength={6} autoFocus error={errors.code} {...register('code')} />
-        <PasswordInput label="New password" autoComplete="new-password" error={errors.newPassword} hint="8 or more characters, with a letter and a number" {...register('newPassword')} />
-        <PasswordInput label="Confirm new password" autoComplete="new-password" error={errors.confirm} {...register('confirm')} />
+        <Input label="6 digit code" placeholder="Enter 6 digit OTP" inputMode="numeric" autoComplete="one-time-code" maxLength={6} autoFocus error={errors.code} {...register('code')} />
+        <PasswordInput label="New password" placeholder="Enter new password" autoComplete="new-password" error={errors.newPassword} hint="8 or more characters, with a letter and a number" {...register('newPassword')} />
+        <PasswordInput label="Confirm new password" placeholder="Enter new password again" autoComplete="new-password" error={errors.confirm} {...register('confirm')} />
         <FormError>{error}</FormError>
         <Button type="submit" loading={isSubmitting} className="w-full">Update password</Button>
       </form>
@@ -99,7 +99,7 @@ export default function ForgotPassword() {
   const { state } = useLocation();
   const navigate = useNavigate();
   const [email, setEmail] = useState(state?.email ?? '');
-  const [sent, setSent] = useState(false);
+  const [sent, setSent] = useState(null);
   const done = () => {
     toast.success('Password updated. Sign in with your new password.');
     navigate('/login', { replace: true, state: { ...state, email } });
@@ -107,8 +107,8 @@ export default function ForgotPassword() {
   return (
     <>
       {sent
-        ? <CodeStep email={email} onDone={done} onChangeEmail={() => setSent(false)} />
-        : <EmailStep email={email} onSent={(value) => { setEmail(value); setSent(true); }} />}
+        ? <CodeStep email={email} emailed={sent.emailed} onDone={done} onChangeEmail={() => setSent(null)} />
+        : <EmailStep email={email} onSent={(value, emailed) => { setEmail(value); setSent({ emailed }); }} />}
       <p className="mt-6 text-ink-2"><Link to="/login" state={state} className={linkStyle}>Back to sign in</Link></p>
     </>
   );

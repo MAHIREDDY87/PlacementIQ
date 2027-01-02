@@ -38,8 +38,8 @@ export function StatusForm({ company, onClose, onSaved }) {
           options={(meta?.recruitmentStatuses ?? [company.recruitmentStatus]).filter((s) => completed || s !== 'Completed')}
           hint={completed ? 'Unpublish the results before changing this.' : 'Completed is set automatically when results are published.'}
         />
-        <NumberInput label="Registered students" optional step="1" error={errors.registeredCount} {...register('registeredCount')} />
-        <NumberInput label="Participating students" optional step="1" error={errors.participatedCount} {...register('participatedCount')} />
+        <NumberInput label="Registered students" placeholder="Enter number of students" optional step="1" error={errors.registeredCount} {...register('registeredCount')} />
+        <NumberInput label="Participating students" placeholder="Enter number of students" optional step="1" error={errors.participatedCount} {...register('participatedCount')} />
         <FormError>{error}</FormError>
         <FormActions onCancel={onClose} submitLabel="Save changes" loading={isSubmitting} />
       </form>

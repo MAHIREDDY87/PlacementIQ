@@ -51,12 +51,12 @@ export function UserForm({ user, onClose, onSaved }) {
   return (
     <Modal title={user ? `Edit ${user.name}` : 'Add an account'} onClose={onClose}>
       <form onSubmit={submit} noValidate className="grid gap-4 sm:grid-cols-2">
-        <Input label="Full name" error={errors.name} {...register('name')} />
-        <Input label="Email" type="email" error={errors.email} {...register('email')} />
+        <Input label="Full name" placeholder="Enter full name" error={errors.name} {...register('name')} />
+        <Input label="Email" placeholder="Enter college email" type="email" error={errors.email} {...register('email')} />
         <Select label="Account role" options={(isSelf ? ['admin'] : ['student', 'admin']).map((r) => ({ value: r, label: r === 'admin' ? 'Placement admin' : 'Student' }))} hint={isSelf ? 'You cannot change your own role' : undefined} error={errors.role} {...register('role')} />
         <Select label="Department" optional={watch('role') === 'admin'} placeholder="None" options={meta?.departments} error={errors.department} {...register('department')} />
-        <NumberInput label="Graduation year" optional step="1" error={errors.graduationYear} {...register('graduationYear')} />
-        <PasswordInput label={user ? 'Reset password' : 'Temporary password'} autoComplete="new-password" error={errors.password} hint={user ? 'Leave empty to keep the current one' : 'Share it privately and ask them to change it'} {...register('password')} />
+        <NumberInput label="Graduation year" placeholder="Enter year, such as 2027" optional step="1" error={errors.graduationYear} {...register('graduationYear')} />
+        <PasswordInput label={user ? 'Reset password' : 'Temporary password'} placeholder={user ? 'Enter new password' : 'Enter temporary password'} autoComplete="new-password" error={errors.password} hint={user ? 'Leave empty to keep the current one' : 'Share it privately and ask them to change it'} {...register('password')} />
         {user && !isSelf && <label className="flex items-center gap-2.5 sm:col-span-2"><input type="checkbox" className="size-4 accent-brand" {...register('isActive')} />Can sign in</label>}
         <div className="space-y-3 sm:col-span-2">
           <FormError>{error}</FormError>

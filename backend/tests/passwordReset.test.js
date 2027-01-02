@@ -18,7 +18,7 @@ describe('a forgotten password', () => {
   beforeEach(() => { outbox.length = 0; });
 
   it('is replaced with an emailed code, which works once and signs out other devices', async () => {
-    await forgot('Student@College.edu').expect(204);
+    expect((await forgot('Student@College.edu').expect(200)).body).toEqual({ emailed: false });
     expect(outbox).toHaveLength(1);
     expect(outbox[0].to).toBe(EMAIL);
     const code = lastCode();
@@ -56,7 +56,7 @@ describe('a forgotten password', () => {
     await Promise.all([forgot(), forgot(), forgot()]);
     expect(outbox).toHaveLength(1);
     const first = lastCode();
-    for (let i = 0; i < 6; i += 1) { await age(61e3); await forgot().expect(i < 4 ? 204 : 429); }
+    for (let i = 0; i < 6; i += 1) { await age(61e3); await forgot().expect(i < 4 ? 200 : 429); }
     expect(outbox).toHaveLength(5);
     if (first !== lastCode()) await reset(first).expect(400);
     await age(60 * 60e3);
@@ -69,7 +69,7 @@ describe('a forgotten password', () => {
   it('says when the email could not be sent, and can be tried again at once', async () => {
     outbox.isBroken = true;
     try { await forgot().expect(502); } finally { delete outbox.isBroken; }
-    await forgot().expect(204);
+    await forgot().expect(200);
     await reset(lastCode()).expect(204);
   });
 

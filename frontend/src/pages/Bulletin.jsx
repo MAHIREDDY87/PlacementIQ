@@ -49,9 +49,9 @@ function BulletinForm({ bulletin: b, onClose, onSaved }) {
   return (
     <Modal title={b ? 'Edit message' : 'Post a message'} onClose={onClose}>
       <form onSubmit={submit} noValidate className="space-y-4">
-        <Input label="Title" error={errors.title} {...register('title')} />
-        <Textarea label="Message" rows={5} error={errors.body} {...register('body')} />
-        <Textarea label="Quick Poll answers" optional hint="One on each line, to ask students a question. Nobody sees who chose what." error={errors.choices} {...register('choices')} />
+        <Input label="Title" placeholder="Enter a title" error={errors.title} {...register('title')} />
+        <Textarea label="Message" placeholder="Enter your message" rows={5} error={errors.body} {...register('body')} />
+        <Textarea label="Quick Poll answers" placeholder={'Yes\nNo'} optional hint="One on each line, to ask students a question. Nobody sees who chose what." error={errors.choices} {...register('choices')} />
         <Controller name="departments" control={control} render={({ field }) => <CheckboxGroup label="Departments" hint="Leave all unticked for everybody." options={departmentOptions(meta)} value={field.value} onChange={field.onChange} />} />
         <Input label="Graduation years" optional placeholder="2026, 2027" error={errors.graduationYears} {...register('graduationYears')} />
         <RecordPicker label="Only applicants of (optional)" url="/openings" placeholder="Search openings" value={opening} onChange={setOpening} describe={(o) => ({ title: o.originalJobTitle, detail: o.company?.name })} />

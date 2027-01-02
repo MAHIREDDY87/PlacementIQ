@@ -148,12 +148,12 @@ function EditDialog({ marks, files, onClose, onSaved }) {
     <Modal title="Edit Info" description="Your course and the scores of every semester you finished." size="lg" onClose={onClose}>
       <form onSubmit={submit} noValidate className="space-y-5">
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          <Input label="Program/Degree" maxLength={60} value={info.program} onChange={set('program')} />
-          <Input label="Branch/Specialization" maxLength={100} value={info.branch} onChange={set('branch')} />
-          <Input label="Institutional Roll No." maxLength={30} value={info.rollNumber} onChange={set('rollNumber')} />
-          <NumberInput label="Year you joined" step="1" value={info.startYear} onChange={set('startYear')} />
+          <Input label="Program/Degree" placeholder="Enter degree, such as B.Tech" maxLength={60} value={info.program} onChange={set('program')} />
+          <Input label="Branch/Specialization" placeholder="Enter your branch" maxLength={100} value={info.branch} onChange={set('branch')} />
+          <Input label="Institutional Roll No." placeholder="Enter your roll number" maxLength={30} value={info.rollNumber} onChange={set('rollNumber')} />
+          <NumberInput label="Year you joined" placeholder="Enter year, such as 2023" step="1" value={info.startYear} onChange={set('startYear')} />
           <Select label="Current Semester" placeholder="Choose a semester" options={[...SEMESTERS, { value: '11', label: 'All 10 finished' }]} value={info.current} onChange={set('current')} />
-          <Input label="Phone" type="tel" optional maxLength={18} value={info.phone} onChange={set('phone')} />
+          <Input label="Phone" placeholder="Enter phone number" type="tel" optional maxLength={18} value={info.phone} onChange={set('phone')} />
         </div>
         <div className="flex flex-wrap items-center justify-between gap-3">
           <p role="status" className="text-sm text-ink-2">{reading ? 'Reading your grade sheet…' : note}</p>
@@ -171,7 +171,7 @@ function EditDialog({ marks, files, onClose, onSaved }) {
                     {COLUMNS.map(([key, label]) => (
                       <td key={key} className="px-2 py-2">
                         <input
-                          type="number" min="0" step="any" inputMode="decimal" className="control w-full min-w-18" aria-label={`Semester ${i + 1} ${label}`} aria-invalid={(checked && !isValid(key, row[key])) || undefined}
+                          type="number" min="0" step="any" inputMode="decimal" placeholder={isScore(key) ? label : '0'} className="control w-full min-w-18" aria-label={`Semester ${i + 1} ${label}`} aria-invalid={(checked && !isValid(key, row[key])) || undefined}
                           value={row[key]} onChange={(e) => { const { value } = e.target; setRows((old) => old.map((r, n) => (n === i ? { ...r, [key]: value } : r))); }}
                         />
                       </td>

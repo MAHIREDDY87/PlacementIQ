@@ -4,7 +4,8 @@ import { env } from '../config/env.js';
 export const outbox = [];
 
 /** Outside production the message is printed instead, so everything can be tried without an email service. */
-export const canSendMail = () => Boolean(env.brevoApiKey && env.mailFrom) || !env.isProduction;
+export const hasMailService = () => Boolean(env.brevoApiKey && env.mailFrom);
+export const canSendMail = () => hasMailService() || !env.isProduction;
 
 /** Sends through Brevo over HTTPS: free hosts such as Render block the usual mail ports. */
 export async function sendMail({ to, subject, text, html }) {
@@ -12,7 +13,7 @@ export async function sendMail({ to, subject, text, html }) {
     if (outbox.isBroken) throw new Error('Broken for a test');
     return outbox.push({ to, subject, text });
   }
-  if (!env.brevoApiKey || !env.mailFrom) return console.log(`\nEmail to ${to}\n${subject}\n${text}\n`);
+  if (!hasMailService()) return console.log(`\nEmail to ${to}\n${subject}\n${text}\n`);
   const response = await fetch('https://api.brevo.com/v3/smtp/email', {
     method: 'POST',
     headers: { 'api-key': env.brevoApiKey, 'Content-Type': 'application/json', Accept: 'application/json' },

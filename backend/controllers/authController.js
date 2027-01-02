@@ -1,4 +1,5 @@
 import * as authService from '../services/authService.js';
+import { hasMailService } from '../services/mailService.js';
 import { requestReset, resetPassword } from '../services/passwordResetService.js';
 import { endSession, startSession } from '../services/sessionService.js';
 
@@ -32,7 +33,8 @@ export async function changePassword(req, res) {
 
 export async function forgotPassword(req, res) {
   await requestReset(req.valid.body);
-  res.status(204).end();
+  // False on a developer's computer without an email service, where the code is only printed.
+  res.json({ emailed: hasMailService() });
 }
 
 export async function reset(req, res) {

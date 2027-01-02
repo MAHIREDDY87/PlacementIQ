@@ -28,7 +28,7 @@ export function ApplyDialog({ opening, onClose, onDone }) {
       <form onSubmit={submit} className="space-y-4">
         <Select label="Resume" options={opening.resumes.map((r) => ({ value: r._id, label: r.title }))} value={resumeId} onChange={(e) => setResumeId(e.target.value)} />
         {opening.questions.map((q) => (
-          <Textarea key={q._id} label={q.text} optional={!q.required} required={q.required} maxLength={2000} value={answers[q._id] ?? ''} onChange={(e) => setAnswers({ ...answers, [q._id]: e.target.value })} />
+          <Textarea key={q._id} label={q.text} placeholder="Enter your answer" optional={!q.required} required={q.required} maxLength={2000} value={answers[q._id] ?? ''} onChange={(e) => setAnswers({ ...answers, [q._id]: e.target.value })} />
         ))}
         <p className="text-sm text-ink-3">The placement cell will see your marks and documents. You can withdraw until the rounds start.</p>
         <FormError>{error}</FormError>

@@ -38,9 +38,9 @@ function CollegeForm({ college, onClose, onSaved }) {
   return (
     <Modal title={college ? `Edit ${college.name}` : 'Add a college'} onClose={onClose}>
       <form onSubmit={save} noValidate className="space-y-4">
-        <Input label="College name" {...bind('name')} />
-        <Input label="Email domains" hint="For example iitism.ac.in. Separate with commas. New accounts with these addresses join this college." {...bind('emailDomains')} />
-        <Input label="Website" optional type="url" {...bind('website')} />
+        <Input label="College name" placeholder="Enter college name" {...bind('name')} />
+        <Input label="Email domains" placeholder="college.ac.in" hint="For example iitism.ac.in. Separate with commas. New accounts with these addresses join this college." {...bind('emailDomains')} />
+        <Input label="Website" placeholder="https://" optional type="url" {...bind('website')} />
         <FormError>{error}</FormError>
         <FormActions onCancel={onClose} submitLabel={college ? 'Save changes' : 'Add college'} loading={busy} />
       </form>
@@ -68,7 +68,7 @@ function DomainForm({ domains, onSaved }) {
   };
   return (
     <form onSubmit={save} noValidate className="flex flex-wrap items-start gap-3">
-      <Input label="Allowed email endings" wrapperClass="min-w-64 flex-1 max-w-lg" value={text} onChange={(e) => setText(e.target.value)} error={error} hint="For example, ac.in allows every college under it, and yourcollege.ac.in allows only yours. Separate with commas. Leave empty to close registration." />
+      <Input label="Allowed email endings" placeholder="ac.in, edu.in" wrapperClass="min-w-64 flex-1 max-w-lg" value={text} onChange={(e) => setText(e.target.value)} error={error} hint="For example, ac.in allows every college under it, and yourcollege.ac.in allows only yours. Separate with commas. Leave empty to close registration." />
       <Button type="submit" variant="secondary" loading={busy} className="mt-6.5">Save endings</Button>
     </form>
   );

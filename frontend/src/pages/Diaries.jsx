@@ -44,12 +44,12 @@ function DiaryForm({ onClose, onSaved }) {
   return (
     <Modal title="Write a diary" description="Tell the next batch how the rounds went." onClose={onClose}>
       <form onSubmit={submit} noValidate className="grid gap-4 sm:grid-cols-2">
-        <Input label="Company" error={errors.companyName} {...register('companyName')} />
-        <Input label="Job title" optional error={errors.jobTitle} {...register('jobTitle')} />
+        <Input label="Company" placeholder="Enter company name" error={errors.companyName} {...register('companyName')} />
+        <Input label="Job title" placeholder="Enter job title" optional error={errors.jobTitle} {...register('jobTitle')} />
         <Input label="Season" placeholder="2025-26" error={errors.placementYear} {...register('placementYear')} />
         <Controller name="difficulty" control={control} render={({ field }) => <Select label="Difficulty" options={meta?.difficulties ?? ['Easy', 'Moderate', 'Hard']} {...field} />} />
-        <Textarea label="What happened in each round?" rows={6} wrapperClass="sm:col-span-2" error={errors.rounds} {...register('rounds')} />
-        <Textarea label="Advice for others" optional wrapperClass="sm:col-span-2" error={errors.tips} {...register('tips')} />
+        <Textarea label="What happened in each round?" placeholder="Enter the rounds, questions and how long they took" rows={6} wrapperClass="sm:col-span-2" error={errors.rounds} {...register('rounds')} />
+        <Textarea label="Advice for others" placeholder="Enter tips for students who apply next" optional wrapperClass="sm:col-span-2" error={errors.tips} {...register('tips')} />
         <label className="flex items-start gap-2.5 sm:col-span-2"><input type="checkbox" className="mt-1 size-4 accent-brand" {...register('anonymous')} /><span>Hide my name from other students<span className="block text-sm text-ink-3">The placement cell can still see it. Do not share questions a company asked you to keep private.</span></span></label>
         <div className="space-y-3 sm:col-span-2"><FormError>{error}</FormError><FormActions onCancel={onClose} submitLabel="Send for approval" loading={isSubmitting} /></div>
       </form>

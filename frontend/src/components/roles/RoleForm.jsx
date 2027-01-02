@@ -40,12 +40,12 @@ export function RoleForm({ role, categories, onClose, onSaved }) {
   return (
     <Modal title={role ? `Edit ${role.roleName}` : 'Add a job role'} onClose={onClose}>
       <form onSubmit={submit} noValidate className="grid gap-4 sm:grid-cols-2">
-        <Input label="Role name" error={errors.roleName} {...register('roleName')} />
-        <Input label="Standardized category" list="role-categories" error={errors.category} hint="Roles in one category can be counted together. Only group roles that are the same kind of job." {...register('category')} />
+        <Input label="Role name" placeholder="Enter role name" error={errors.roleName} {...register('roleName')} />
+        <Input label="Standardized category" placeholder="Enter category, such as Software" list="role-categories" error={errors.category} hint="Roles in one category can be counted together. Only group roles that are the same kind of job." {...register('category')} />
         <datalist id="role-categories">{categories.map((c) => <option key={c} value={c} />)}</datalist>
-        <Input label="Aliases" optional wrapperClass="sm:col-span-2" hint="Other titles for this role, separated by commas. They are suggested when a company uses them." error={errors.aliases} {...register('aliases')} />
-        <Input label="Required skills" optional wrapperClass="sm:col-span-2" hint="Separate with commas" error={errors.requiredSkills} {...register('requiredSkills')} />
-        <Textarea label="Description" optional wrapperClass="sm:col-span-2" error={errors.description} {...register('description')} />
+        <Input label="Aliases" placeholder="SDE, Software Engineer" optional wrapperClass="sm:col-span-2" hint="Other titles for this role, separated by commas. They are suggested when a company uses them." error={errors.aliases} {...register('aliases')} />
+        <Input label="Required skills" placeholder="Java, SQL, Communication" optional wrapperClass="sm:col-span-2" hint="Separate with commas" error={errors.requiredSkills} {...register('requiredSkills')} />
+        <Textarea label="Description" placeholder="Enter what the role involves" optional wrapperClass="sm:col-span-2" error={errors.description} {...register('description')} />
         <div className="space-y-3 sm:col-span-2">
           <FormError>{error}</FormError>
           <FormActions onCancel={onClose} submitLabel={role ? 'Save changes' : 'Add role'} loading={isSubmitting} />

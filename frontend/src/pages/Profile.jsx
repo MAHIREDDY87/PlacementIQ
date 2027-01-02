@@ -38,9 +38,9 @@ function PasswordPanel() {
   return (
     <Panel title="Change password">
       <form onSubmit={submit} noValidate className="space-y-4">
-        <PasswordInput label="Current password" autoComplete="current-password" error={errors.currentPassword} {...register('currentPassword')} />
-        <PasswordInput label="New password" autoComplete="new-password" error={errors.newPassword} hint="8 or more characters, with a letter and a number" {...register('newPassword')} />
-        <PasswordInput label="Confirm new password" autoComplete="new-password" error={errors.confirm} {...register('confirm')} />
+        <PasswordInput label="Current password" placeholder="Enter current password" autoComplete="current-password" error={errors.currentPassword} {...register('currentPassword')} />
+        <PasswordInput label="New password" placeholder="Enter new password" autoComplete="new-password" error={errors.newPassword} hint="8 or more characters, with a letter and a number" {...register('newPassword')} />
+        <PasswordInput label="Confirm new password" placeholder="Enter new password again" autoComplete="new-password" error={errors.confirm} {...register('confirm')} />
         <FormError>{error}</FormError>
         <Button type="submit" loading={isSubmitting}>Change password</Button>
       </form>
@@ -99,9 +99,9 @@ function Submissions() {
   return (
     <Panel title="Report missing or incorrect information" description="The placement cell reviews every report before changing official records.">
       <form onSubmit={submit} noValidate className="space-y-4">
-        <Input label="Company name" error={errors.companyName} {...register('companyName')} />
-        <Input label="Role" optional error={errors.roleName} {...register('roleName')} />
-        <Textarea label="What should we know?" error={errors.description} {...register('description')} />
+        <Input label="Company name" placeholder="Enter company name" error={errors.companyName} {...register('companyName')} />
+        <Input label="Role" placeholder="Enter job title" optional error={errors.roleName} {...register('roleName')} />
+        <Textarea label="What should we know?" placeholder="Enter what is missing or incorrect" error={errors.description} {...register('description')} />
         <FormError>{error}</FormError>
         <Button type="submit" loading={isSubmitting}>Send report</Button>
       </form>

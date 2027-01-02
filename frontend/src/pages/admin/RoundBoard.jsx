@@ -26,7 +26,7 @@ function SelectDialog({ opening, count, onClose, onConfirm }) {
     <Modal title={`Select ${plural(count, 'student')}?`} size="sm" onClose={onClose}>
       <form onSubmit={submit} className="space-y-4">
         <p className="text-ink-2">Each student gets an offer under Admin Panel, Student offers. It counts in the results after you verify it there.</p>
-        <NumberInput label="Package offered (LPA)" required max="1000" value={pay} onChange={(e) => setPay(e.target.value)} />
+        <NumberInput label="Package offered (LPA)" placeholder="Enter package, such as 12.5" required max="1000" value={pay} onChange={(e) => setPay(e.target.value)} />
         <FormActions onCancel={onClose} submitLabel="Select and add offers" loading={busy} />
       </form>
     </Modal>
@@ -50,7 +50,7 @@ function AddDialog({ id, onClose, onSaved }) {
   return (
     <Modal title="Add a student" size="sm" description="This skips the cutoffs, the deadline and the offer rules." onClose={onClose}>
       <form onSubmit={submit} className="space-y-4">
-        <Input label="Student email" type="email" required value={email} onChange={(e) => setEmail(e.target.value)} />
+        <Input label="Student email" placeholder="Enter student's college email" type="email" required value={email} onChange={(e) => setEmail(e.target.value)} />
         <FormError>{error}</FormError>
         <FormActions onCancel={onClose} submitLabel="Add student" />
       </form>

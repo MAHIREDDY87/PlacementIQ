@@ -74,7 +74,7 @@ function StudentDialog({ student, onClose, onSaved }) {
           {marks?.verifiedAt ? <Button variant="secondary" onClick={() => setRemoving(true)}>Remove check</Button> : <Button disabled={!marks || marks.cgpa === null} onClick={() => save({ verified: true }, 'Marks checked')}>Marks are correct</Button>}
         </div>
         <div className="border-t border-line pt-5">
-          <Textarea label="Stop this student from applying" hint="Write the reason. The student sees it. Clear the box to let them apply again." maxLength={300} value={hold} onChange={(e) => setHold(e.target.value)} />
+          <Textarea label="Stop this student from applying" placeholder="Enter the reason" hint="Write the reason. The student sees it. Clear the box to let them apply again." maxLength={300} value={hold} onChange={(e) => setHold(e.target.value)} />
           <Button className="mt-3" variant="secondary" disabled={hold.trim() === (marks?.hold ?? '')} onClick={() => save({ hold }, hold.trim() ? 'Student can no longer apply' : 'Student can apply again')}>{hold.trim() || !marks?.hold ? 'Save reason' : 'Let them apply'}</Button>
         </div>
       </div>

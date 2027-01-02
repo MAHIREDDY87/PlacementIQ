@@ -57,17 +57,17 @@ export function SeasonForm({ season, onClose, onSaved }) {
           <legend className="font-semibold">Offer rules</legend>
           <p className="mb-3 text-sm text-ink-2">Checked whenever a student applies to an opening. Leave a box empty for no limit. Only verified offers count.</p>
           <div className="grid gap-4 sm:grid-cols-3">
-            <NumberInput label="Most offers a student can hold" step="1" min="1" error={errors.offerRules?.maxOffers} {...register('offerRules.maxOffers')} />
-            <NumberInput label="Next package must be higher by (%)" error={errors.offerRules?.upliftPercent} {...register('offerRules.upliftPercent')} />
-            <NumberInput label="Most applications in progress" step="1" min="1" error={errors.offerRules?.maxActiveApplications} {...register('offerRules.maxActiveApplications')} />
+            <NumberInput label="Most offers a student can hold" placeholder="Such as 2" step="1" min="1" error={errors.offerRules?.maxOffers} {...register('offerRules.maxOffers')} />
+            <NumberInput label="Next package must be higher by (%)" placeholder="Such as 50" error={errors.offerRules?.upliftPercent} {...register('offerRules.upliftPercent')} />
+            <NumberInput label="Most applications in progress" placeholder="Such as 5" step="1" min="1" error={errors.offerRules?.maxActiveApplications} {...register('offerRules.maxActiveApplications')} />
           </div>
-          <Textarea label="Rules in words" optional wrapperClass="mt-4" hint="Students see this on every opening." {...register('offerRules.note')} />
+          <Textarea label="Rules in words" placeholder="Enter the rules for students" optional wrapperClass="mt-4" hint="Students see this on every opening." {...register('offerRules.note')} />
         </fieldset>
         <fieldset>
           <legend className="font-semibold">Eligible students</legend>
           <p className="mb-3 text-sm text-ink-2">Placement percentage is students placed divided by these counts. Fill in every department that has eligible students and leave the rest empty. Leaving out a department with eligible students makes the percentage too high.</p>
           <div className="grid gap-4 sm:grid-cols-3">
-            {departments.map((d, i) => <NumberInput key={d} label={shortDepartment(d)} step="1" error={errors.counts?.[i]} {...register(`counts.${i}`)} />)}
+            {departments.map((d, i) => <NumberInput key={d} label={shortDepartment(d)} placeholder="Enter number" step="1" error={errors.counts?.[i]} {...register(`counts.${i}`)} />)}
           </div>
         </fieldset>
         <FormError>{error}</FormError>

@@ -86,18 +86,18 @@ function EducationDialog({ entry, onClose, onSaved }) {
     <Modal title={fixed ? fixed.title : entry._id ? 'Edit education' : 'Add New Education'} description={fixed || entry._id ? undefined : 'A diploma, an earlier degree, or anything else before your current course.'} onClose={onClose}>
       <form onSubmit={submit} noValidate className="space-y-4">
         {!fixed && <Input label="Course" placeholder="Diploma in Mechanical Engineering" maxLength={80} {...bind('title')} />}
-        <Input label="Institution" maxLength={150} {...bind('institution')} />
-        <Input label="Board/University" maxLength={150} {...bind('board')} />
+        <Input label="Institution" placeholder="Enter school or college name" maxLength={150} {...bind('institution')} />
+        <Input label="Board/University" placeholder="Enter board or university" maxLength={150} {...bind('board')} />
         <div className="grid gap-4 sm:grid-cols-2">
-          <Input label="Program/Degree" maxLength={60} {...bind('program')} />
-          <Input label="Branch/Specialization" hint="NA if there was none" maxLength={100} {...bind('branch')} />
-          <NumberInput label="First year" step="1" {...bind('startYear')} />
-          <NumberInput label="Last year" step="1" {...bind('endYear')} />
+          <Input label="Program/Degree" placeholder="Enter class or degree" maxLength={60} {...bind('program')} />
+          <Input label="Branch/Specialization" placeholder="Enter branch, or NA" hint="NA if there was none" maxLength={100} {...bind('branch')} />
+          <NumberInput label="First year" placeholder="Enter year, such as 2021" step="1" {...bind('startYear')} />
+          <NumberInput label="Last year" placeholder="Enter year, such as 2023" step="1" {...bind('endYear')} />
           <Select label="Education Type" options={['Full Time', 'Part Time', 'Distance']} {...bind('educationType')} />
           <Select label="Score given in" options={['Marks', 'Percentage', 'CGPA']} {...bind('scoreType')} />
-          {form.scoreType !== 'Percentage' && <NumberInput label={byMarks ? 'Marks you got' : 'CGPA you got'} {...bind('obtained')} />}
-          {form.scoreType !== 'Percentage' && <NumberInput label={byMarks ? 'Maximum marks' : 'Maximum CGPA'} hint={byMarks ? 'The percentage is worked out from these' : undefined} {...bind('total')} />}
-          {!byMarks && <NumberInput label="Percentage" hint={form.scoreType === 'CGPA' ? 'As your board converts it' : undefined} {...bind('percentage')} />}
+          {form.scoreType !== 'Percentage' && <NumberInput label={byMarks ? 'Marks you got' : 'CGPA you got'} placeholder={byMarks ? 'Enter marks, such as 450' : 'Enter CGPA, such as 9.5'} {...bind('obtained')} />}
+          {form.scoreType !== 'Percentage' && <NumberInput label={byMarks ? 'Maximum marks' : 'Maximum CGPA'} placeholder={byMarks ? 'Enter maximum, such as 500' : 'Enter maximum, such as 10'} hint={byMarks ? 'The percentage is worked out from these' : undefined} {...bind('total')} />}
+          {!byMarks && <NumberInput label="Percentage" placeholder="Enter percentage, such as 90" hint={form.scoreType === 'CGPA' ? 'As your board converts it' : undefined} {...bind('percentage')} />}
         </div>
         <FormError>{error}</FormError>
         <FormActions onCancel={onClose} submitLabel="Save" loading={busy} />
@@ -157,7 +157,7 @@ function GapDialog({ gap, onClose, onSaved }) {
   return (
     <Modal title={gap._id ? 'Edit education gap' : 'Add New Education Gap'} onClose={onClose}>
       <form onSubmit={submit} noValidate className="space-y-4">
-        <div className="grid gap-4 sm:grid-cols-2"><NumberInput label="From year" step="1" {...bind('startYear')} /><NumberInput label="To year" step="1" {...bind('endYear')} /></div>
+        <div className="grid gap-4 sm:grid-cols-2"><NumberInput label="From year" placeholder="Enter year, such as 2021" step="1" {...bind('startYear')} /><NumberInput label="To year" placeholder="Enter year, such as 2022" step="1" {...bind('endYear')} /></div>
         <Input label="Reason" placeholder="Preparing for an entrance exam" maxLength={300} {...bind('reason')} />
         <FormError>{error}</FormError>
         <FormActions onCancel={onClose} submitLabel="Save" loading={busy} />

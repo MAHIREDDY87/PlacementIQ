@@ -95,6 +95,8 @@ cd backend  && npm run dev        # API on http://localhost:5000
 cd frontend && npm run dev        # app on http://localhost:5173
 ```
 
+On Windows, after the first setup, double-click `start-placementiq.cmd` to start all three and open the app.
+
 `npm run db:local` keeps its data in `.placementiq/db` in your home folder, or in `LOCAL_DB_PATH`. It downloads MongoDB the first time.
 
 | Command | Where | What it does |

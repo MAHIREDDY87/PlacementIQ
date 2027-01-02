@@ -2,6 +2,9 @@ import { Eye, EyeOff, Search } from 'lucide-react';
 import { useEffect, useId, useState } from 'react';
 import { useDebounced } from '../../hooks/useDebounced.js';
 
+/** "Full name" becomes "Enter full name", for boxes that have no text of their own. Short forms such as CGPA keep their capitals. */
+const textFor = (label) => (typeof label === 'string' ? `Enter ${/^[A-Z][a-z]/.test(label) ? label[0].toLowerCase() + label.slice(1) : label}` : undefined);
+
 /** Label, control, hint and error wired together. `children` receives the props for the control. */
 export function Field({ label, error, hint, optional, className = '', children }) {
   const id = useId();
@@ -21,7 +24,7 @@ export function Field({ label, error, hint, optional, className = '', children }
 export function Input({ label, error, hint, optional, wrapperClass, className = '', ...props }) {
   return (
     <Field label={label} error={error} hint={hint} optional={optional} className={wrapperClass}>
-      {(field) => <input className={`control ${className}`} {...field} {...props} />}
+      {(field) => <input className={`control ${className}`} placeholder={textFor(label)} {...field} {...props} />}
     </Field>
   );
 }
@@ -31,7 +34,7 @@ export const NumberInput = (props) => <Input type="number" step="any" min="0" in
 export function Textarea({ label, error, hint, optional, wrapperClass, rows = 3, ...props }) {
   return (
     <Field label={label} error={error} hint={hint} optional={optional} className={wrapperClass}>
-      {(field) => <textarea rows={rows} className="control h-auto py-2" {...field} {...props} />}
+      {(field) => <textarea rows={rows} className="control h-auto py-2" placeholder={textFor(label)} {...field} {...props} />}
     </Field>
   );
 }
@@ -85,7 +88,7 @@ export function PasswordInput({ label, error, hint, ...props }) {
     <Field label={label} error={error} hint={hint}>
       {(field) => (
         <div className="relative">
-          <input type={visible ? 'text' : 'password'} className="control pr-11" {...field} {...props} />
+          <input type={visible ? 'text' : 'password'} className="control pr-11" placeholder={textFor(label)} {...field} {...props} />
           <button
             type="button" onClick={() => setVisible((v) => !v)} aria-label={visible ? 'Hide password' : 'Show password'}
             className="absolute top-0.5 right-0.5 grid size-9 place-items-center rounded-lg text-ink-3 hover:text-ink"

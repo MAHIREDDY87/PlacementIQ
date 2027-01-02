@@ -44,13 +44,13 @@ export default function Register() {
     <>
       <h1 className="text-2xl font-bold">Create a student account</h1>
       <form onSubmit={submit} noValidate className="mt-6 space-y-4">
-        <Input label="Full name" autoComplete="name" error={errors.name} {...register('name')} />
-        <Input label="College email" type="email" autoComplete="username" aria-invalid={errors.email ? true : undefined} placeholder="Enter your college address" {...register('email')} />
-        <PasswordInput label="Password" autoComplete="new-password" aria-invalid={errors.password ? true : undefined} hint="8 or more characters, with a letter and a number" {...register('password')} />
-        <PasswordInput label="Confirm password" autoComplete="new-password" error={errors.confirmPassword} {...register('confirmPassword')} />
-        <Input label="College name" autoComplete="organization" error={errors.collegeName} {...register('collegeName')} />
+        <Input label="Full name" placeholder="Enter your full name" autoComplete="name" error={errors.name} {...register('name')} />
+        <Input label="College email" placeholder="Enter your college email" type="email" autoComplete="username" aria-invalid={errors.email ? true : undefined} {...register('email')} />
+        <PasswordInput label="Password" placeholder="Enter password" autoComplete="new-password" aria-invalid={errors.password ? true : undefined} hint="8 or more characters, with a letter and a number" {...register('password')} />
+        <PasswordInput label="Confirm password" placeholder="Enter password again" autoComplete="new-password" error={errors.confirmPassword} {...register('confirmPassword')} />
+        <Input label="College name" placeholder="Enter your college name" autoComplete="organization" error={errors.collegeName} {...register('collegeName')} />
         <Select label="Department" placeholder="Choose your department" options={meta?.departments} error={errors.department} {...register('department')} />
-        <NumberInput label="Graduation year" step="1" inputMode="numeric" error={errors.graduationYear} {...register('graduationYear')} />
+        <NumberInput label="Graduation year" placeholder="Enter year, such as 2027" step="1" inputMode="numeric" error={errors.graduationYear} {...register('graduationYear')} />
         {metaError && <p className="text-sm text-bad">Departments could not be loaded. <button type="button" className="font-semibold underline" onClick={reload}>Try again</button></p>}
         <Button type="submit" loading={isSubmitting} disabled={meta && !domains.length} className="w-full">Create account</Button>
         <FormError>{loginError || error || (meta && !domains.length && 'Registration is closed. Contact the placement cell.')}</FormError>
